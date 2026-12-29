@@ -1,0 +1,244 @@
+// Frogger: the program that runs when it is opened.
+//
+// main.asm gives the program as it lies in memory while it runs. It was taken from the memory of a running machine, so
+// nothing in it sets the machine up.
+// This file packs it behind a small loader. Build main.asm first, then this one:
+//
+//     java -jar KickAss.jar main.asm -o main.prg
+//     java -jar KickAss.jar run.asm -o frogger.prg
+//
+// RUN starts the loader. It sets up the machine as the program found it, moves the packed bytes to the top of memory
+// when the program needs
+// their place, unpacks them with all RAM switched in, and jumps into it.
+
+#define RUN                             // the source below is read for its names, not written again
+#import "main.asm"
+
+.segment Default
+.namespace opened {                     // names of its own, whatever the program calls things
+.const ENTRY = @game_flow.start_program  // where the program starts
+.const HOME = $033C                    // where the unpacker runs: the tape buffer
+
+.var program = LoadBinary("main.prg")
+.const FILE = program.uget(0) + 256 * program.uget(1)
+.const LOAD = $4896
+.const SIZE = $7d30 - LOAD
+.function byte(at) {
+    .return program.uget(2 + LOAD - FILE + at)
+}
+.const END = LOAD + SIZE
+
+//----------------------------------------------------------------------------------------------------------------------
+// Packing. A token of 1 to 127 is followed by that many bytes as they are. A token of 128 to 254 repeats 3 to 129
+// bytes that were unpacked before, 255 a longer run whose length follows (low byte, then pages); the distance back
+// follows as a negative number. 0 ends it.
+//----------------------------------------------------------------------------------------------------------------------
+.const LONGEST = $ff00
+.var packed = List()
+.function same(from, to) {
+    .var n = 0
+    .while (to + n < SIZE && n < LONGEST && byte(from + n) == byte(to + n)) .eval n++
+    .return n
+}
+.if (packed.size() == 0) {
+    .var seen = Hashtable()
+    .var literals = List()
+    .var at = 0
+    .while (at < SIZE) {
+        .var best = 0
+        .var from = 0
+        .if (at + 2 < SIZE) {
+            .var key = byte(at) + 256 * byte(at + 1) + 65536 * byte(at + 2)
+            .if (seen.containsKey(key)) {
+                .eval from = seen.get(key)
+                .eval best = same(from, at)
+            }
+        }
+        .if (at > 0 && byte(at - 1) == byte(at)) {
+            .var run = same(at - 1, at)
+            .if (run >= best) {
+                .eval best = run
+                .eval from = at - 1
+            }
+        }
+        .var step = best > 3 ? best : 1
+        .if (best <= 3) .eval literals.add(byte(at))
+        .if (literals.size() == 127 || (literals.size() > 0 && (best > 3 || at + step >= SIZE))) {
+            .eval packed.add(literals.size())
+            .for (var i = 0; i < literals.size(); i++) .eval packed.add(literals.get(i))
+            .eval literals = List()
+        }
+        .if (best > 3) {
+            .if (best <= 129) {
+                .eval packed.add($80 + best - 3)
+            } else {
+                .eval packed.add($ff)
+                .eval packed.add(best & $ff)
+                .eval packed.add((best + 255) >> 8)
+            }
+            .var back = ($10000 - (at - from)) & $ffff
+            .eval packed.add(back & $ff)
+            .eval packed.add(back >> 8)
+        }
+        .for (var i = at; i < at + min(step, 64) && i + 2 < SIZE; i++) {
+            .eval seen.put(byte(i) + 256 * byte(i + 1) + 65536 * byte(i + 2), i)
+        }
+        .eval at = at + step
+    }
+    .eval packed.add(0)
+}
+.const LENGTH = packed.size()
+.const PLACE = $0801                    // where a program with a BASIC line loads
+.const LOADER = $300                    // more than the loader's own bytes
+.const MOVE = END > PLACE && LOAD < PLACE + LOADER + LENGTH
+.const TOP = $10000 - LENGTH            // where the packed bytes are moved to
+
+//----------------------------------------------------------------------------------------------------------------------
+// The loader
+//----------------------------------------------------------------------------------------------------------------------
+BasicUpstart2(start)
+
+start:
+    sei
+    lda #<END                           // the end of the program, as LOAD leaves it for BASIC
+    ldx #>END
+    sta $2d
+    stx $2e
+    sta $2f
+    stx $30
+    sta $31
+    stx $32
+    sta $ae
+    stx $af
+    // The video chip, where the program sets nothing itself.
+    lda #$15
+    sta VMCSB
+    lda #$00
+    sta SP0COL
+    sta $d02b
+    sta $d02c
+    sta $d02d
+    sta $d02e
+    // The first interface chip (keyboard, joysticks, timer), the same.
+    lda #$00
+    sta $dc0e
+    sta $dc0f
+    // Memory below the program that it reads before it has written there.
+    lda #$00
+    sta data__prev_joystick_move
+    sta data__prev_key_reading
+    sta data__prev_joystick_fire
+    sta data__prev_chance_number
+    sta data__chance_number
+    sta flag__is_sound_playing
+    sta data__bonus_opening_num
+    sta cnt__bonus_picture_delay
+    sta idx__crocodile_opening_num
+    lda #$7a
+    sta flag__is_sound_change_pending
+    lda #$3c
+    sta cnt__empty_opening
+    lda #$01
+    sta cnt__crocodile_picture_delay
+    ldy #unpacker_end - unpacker - 1
+copy_unpacker:
+    lda unpacker,y
+    sta HOME,y
+    dey
+    cpy #$ff
+    bne copy_unpacker
+    lda #$34                            // RAM everywhere: no ROM, no I/O chips
+    sta $01
+.if (MOVE) {
+    // from the last page to the first: the new place is higher and may overlap the old one
+    ldx #>(LENGTH + 255)
+    ldy #0
+move_page:
+move_byte:
+    dey
+move_from:
+    lda stream + LENGTH - $100,y
+move_to:
+    sta $10000 - $100,y
+    cpy #0
+    bne move_byte
+    dec move_from + 2
+    dec move_to + 2
+    dex
+    bne move_page
+}
+    jmp HOME
+
+unpacker:
+.pseudopc HOME {
+next:
+    jsr read
+    tax
+    beq done
+    bmi again
+literal:
+    jsr read
+    jsr write
+    dex
+    bne literal
+    beq next                            // always
+again:
+    ldy #1
+    cpx #$ff
+    beq long
+    txa
+    sec
+    sbc #$7d                            // 128 stands for 3 bytes
+    tax
+    bne distance                        // always
+long:
+    jsr read
+    tax
+    jsr read
+    tay
+distance:
+    clc
+    jsr read
+    adc to + 1
+    sta back + 1
+    jsr read
+    adc to + 2
+    sta back + 2
+back:
+    lda $ffff                           // the address is written here
+    jsr write
+    inc back + 1
+    bne !skip+
+    inc back + 2
+!skip:
+    dex
+    bne back
+    dey
+    bne back
+    beq next                            // always
+read:
+    lda MOVE ? TOP : stream
+    inc read + 1
+    bne !skip+
+    inc read + 2
+!skip:
+    rts
+write:
+to:
+    sta LOAD
+    inc to + 1
+    bne !skip+
+    inc to + 2
+!skip:
+    rts
+done:
+    lda #$36                            // the ROMs and chips the program starts with
+    sta $01
+    cli
+    jmp ENTRY
+}
+unpacker_end:
+
+stream:                                 // what is packed has to end below $D000
+    .fill LENGTH, packed.get(i)
+}
