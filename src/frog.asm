@@ -17,11 +17,9 @@
 // The fifth row equals the first: 64 pixels past the fourth opening is $12A, and only the low 8 bits are kept here.
 //----------------------------------------------------------------------------------------------------------------------
 data__opening_x_pos_list:
-    .byte $2A,$38
-    .byte $6A,$78
-    .byte $AA,$B8
-    .byte $EA,$F8
-    .byte $2A,$38
+    .for (var i = 0; i < OPENING_COUNT; i++) {
+        .byte <(OPENING_X_FIRST + i*OPENING_X_SPACING), <(OPENING_X_FIRST + i*OPENING_X_SPACING + OPENING_X_WIDTH)
+    }
 
 .segment Frog2
 
@@ -48,9 +46,9 @@ data__opening_x_pos_list:
 move_frog_up:
     ldy SP0Y
     dey
-    cpy #$37
+    cpy #FROG_Y_FAR_BANK - 1
     bne store_frog_up_position
-    ldy #$38                            // highest position allowed: the frog stays on this line
+    ldy #FROG_Y_FAR_BANK                // highest position allowed: the frog stays on this line
 store_frog_up_position:
     sty SP0Y
     dec cnt__frog_move_steps
@@ -59,14 +57,14 @@ store_frog_up_position:
 finish_move_up:
     // The move is over: the frog gets its shape and its new row, and a row nearer the far bank than any before is worth
     // points.
-    ldx #$60                            // shape of the frog at rest after a move up
+    ldx #SHAPE_FROG_UP                  // shape of the frog at rest after a move up
     jsr finish_frog_move
     dec idx__frog_row
     lda idx__frog_row
     cmp data__frog_farthest_row
     bpl !return+                        // no points for a row reached before
     sta data__frog_farthest_row
-    lda #$01
+    lda #POINTS_NEW_ROW
     sta data__waiting_points_lo
 !return:
     rts
@@ -88,22 +86,22 @@ finish_move_up:
 move_frog_down:
     ldy SP0Y
     iny
-    cpy #$E9
+    cpy #FROG_Y_START_BANK + 1
     bne place_frog_lower
-    ldy #$E8                            // lowest line the frog may stand on
+    ldy #FROG_Y_START_BANK              // lowest line the frog may stand on
 place_frog_lower:
     sty SP0Y
     dec cnt__frog_move_steps
     bmi finish_move_down                // below zero: that was the last step
     rts
 finish_move_down:
-    ldx #$6F                            // shape of the frog at rest after a move down
+    ldx #SHAPE_FROG_DOWN                // shape of the frog at rest after a move down
     jsr finish_frog_move
     inc idx__frog_row
-    lda #$0A
+    lda #ROW_START_BANK
     cmp idx__frog_row
     bpl return_with_valid_row
-    lda #$0A
+    lda #ROW_START_BANK
     sta idx__frog_row
 return_with_valid_row:
     rts
@@ -132,17 +130,17 @@ move_frog_left:
     sta temp__frog_new_x_pos
     bcs check_frog_left_edge
     lda MSIGX
-    and #$FE
+    and #$FF - SPRITE_BIT_FROG
     sta MSIGX                           // x went from 256 to 255: bit 8 of the frog's position goes
     jmp place_frog_left_step
 check_frog_left_edge:
     lda MSIGX
-    and #$01
+    and #SPRITE_BIT_FROG
     bne place_frog_left_step
     lda temp__frog_new_x_pos
-    cmp #$10
+    cmp #FROG_X_LEFT_STOP - 1
     bne keep_frog_left_x
-    lda #$11                            // left edge: the frog never gets below x = 17
+    lda #FROG_X_LEFT_STOP               // left edge: the frog never gets below x = 17
 keep_frog_left_x:
     sta temp__frog_new_x_pos
 place_frog_left_step:
@@ -152,7 +150,7 @@ place_frog_left_step:
     bmi finish_move_left
     rts
 finish_move_left:
-    ldx #$70                            // shape of the frog at rest after a move to the left
+    ldx #SHAPE_FROG_LEFT                // shape of the frog at rest after a move to the left
     jsr finish_frog_move
     rts
 
@@ -180,17 +178,17 @@ move_frog_right:
     sta temp__frog_new_x_pos
     bcc check_frog_right_limit
     lda MSIGX
-    ora #$01
+    ora #SPRITE_BIT_FROG
     sta MSIGX                           // x went from 255 to 256: bit 8 of the frog's position is set
     jmp write_frog_right_x_pos
 check_frog_right_limit:
     lda MSIGX
-    and #$01
+    and #SPRITE_BIT_FROG
     beq write_frog_right_x_pos
     lda temp__frog_new_x_pos
-    cmp #$48                            // with bit 8 set this is x position 328, one past the limit
+    cmp #FROG_X_RIGHT_STOP + 1          // with bit 8 set this is x position 328, one past the limit
     bne keep_frog_right_x_pos
-    lda #$47
+    lda #FROG_X_RIGHT_STOP
 keep_frog_right_x_pos:
     sta temp__frog_new_x_pos
 write_frog_right_x_pos:
@@ -200,7 +198,7 @@ write_frog_right_x_pos:
     bmi finish_move_right
     rts
 finish_move_right:
-    ldx #$61                            // shape of the frog at rest after a move to the right
+    ldx #SHAPE_FROG_RIGHT               // shape of the frog at rest after a move to the right
     jsr finish_frog_move
     rts
 
@@ -225,14 +223,14 @@ finish_move_right:
 // - SPSPCL: old sprite collisions cleared
 //----------------------------------------------------------------------------------------------------------------------
 place_frog_at_start:
-    lda #$1E
+    lda #TIME_AT_START
     sta cnt__time_left
-    lda #$0A
+    lda #ROW_START_BANK
     sta idx__frog_row
     sta data__frog_farthest_row
     // When sprite 1 is off, let the interrupt handler switch it on again for this frog.
     lda SPENA
-    and #$02                            // sprite 1
+    and #SPRITE_BIT_BONUS_FROG          // sprite 1
     bne show_frog_at_start
     lda #$00
     sta flag__was_sprite_1_enabled
@@ -240,20 +238,20 @@ show_frog_at_start:
     lda #$00
     sta flag__is_frog_lost
     sta cnt__frog_bonus
-    lda #$A0
+    lda #FROG_X_START
     sta SP0X
-    lda #$E8
+    lda #FROG_Y_START_BANK
     sta SP0Y
-    lda #$60                            // first frog shape: at rest, facing up
+    lda #SHAPE_FROG_UP                  // first frog shape: at rest, facing up
     sta state__frog_sprite_shape
-    lda #$0D
-    sta SP0COL                          // light green
+    lda #LIGHT_GREEN
+    sta SP0COL
     lda SPENA
-    ora #$01
+    ora #SPRITE_BIT_FROG
     sta SPENA                           // bits %.......1
     lda SPSPCL                          // reading clears the latch, so an old hit does not count against this frog
     lda MSIGX
-    and #$FE
+    and #$FF - SPRITE_BIT_FROG
     sta MSIGX                           // bits %.......0
     rts
 
@@ -296,21 +294,21 @@ show_frog_at_start:
 check_frog_lost_or_home:
     lda cnt__frog_out_of_play
     bne return_frog_not_checked
-    lda #$6B
+    lda #SHAPE_FROG_LOST
     sta cnt__frog_lost_shape            // the same lost sequence for every loss found here
     lda SP0Y
-    cmp #$98                            // no side limits on the middle bank and the road
+    cmp #FROG_Y_MIDDLE_BANK             // no side limits on the middle bank and the road
     bpl check_frog_on_road
     ldx SP0X
     lda MSIGX
-    and #$01
+    and #SPRITE_BIT_FROG
     beq check_left_limit
-    cpx #$44                            // lost at x position 324 or more
+    cpx #FROG_X_RIGHT_LOST              // lost at x position 324 or more
     bcc check_frog_on_road
     jsr lose_frog
     rts
 check_left_limit:
-    cpx #$14                            // lost left of x position 20
+    cpx #FROG_X_LEFT_LOST               // lost left of x position 20
     bcs check_frog_on_road
     jsr lose_frog
 return_frog_not_checked:
@@ -322,18 +320,18 @@ check_frog_on_road:
     ldx flag__is_frog_moving            // not 0 while the frog is in the middle of a move
     bne return_frog_checked
     ldx SP0Y
-    cpx #$E8                            // start bank: nothing to test
+    cpx #FROG_Y_START_BANK              // start bank: nothing to test
     bcs return_frog_checked
-    cpx #$A8
+    cpx #FROG_Y_ROAD
     bmi check_frog_above_road
-    and #$01
+    and #SPRITE_BIT_FROG
     beq return_frog_checked
     jsr lose_frog
     rts
 check_frog_above_road:
-    cpx #$98
+    cpx #FROG_Y_MIDDLE_BANK
     bpl check_frog_met_sprite
-    cpx #$48                            // beyond the river: the far bank
+    cpx #FROG_Y_RIVER                   // beyond the river: the far bank
     bmi check_frog_at_opening
 check_frog_met_sprite:
     // River and middle bank: which other sprite did the frog meet? Reading the register clears it, so its value is kept
@@ -341,37 +339,37 @@ check_frog_met_sprite:
     // its mouth open, and sprite 3, the snake, cost the frog.
     lda SPSPCL
     sta data__sprite_collision_bits
-    and #$01
+    and #SPRITE_BIT_FROG
     beq return_frog_checked
     lda data__sprite_collision_bits
-    and #$02
+    and #SPRITE_BIT_BONUS_FROG
     beq check_frog_met_sprite_2
     lda #$01
     sta cnt__frog_bonus
     lda SPENA
-    and #$FD
+    and #$FF - SPRITE_BIT_BONUS_FROG
     sta SPENA                           // sprite 1 is picked up
-    lda #$07
-    sta SP0COL                          // yellow
+    lda #YELLOW
+    sta SP0COL
     lda #SOUND_SPRITE_1_BONUS
     jsr sound.start_sound
 check_frog_met_sprite_2:
     lda data__sprite_collision_bits
-    and #$04
+    and #SPRITE_BIT_CROCODILE_HEAD
     beq check_frog_met_sprite_3
     lda data__sprite_2_shape
-    cmp #$68                            // shape 104, the mouth closed, does no harm
+    cmp #SHAPE_CROCODILE_MOUTH_CLOSED   // shape 104, the mouth closed, does no harm
     beq check_frog_met_sprite_3
     jsr lose_frog
 check_frog_met_sprite_3:
     lda data__sprite_collision_bits
-    and #$08
+    and #SPRITE_BIT_SNAKE
     beq check_frog_met_sprite_4
     jsr lose_frog
     rts
 check_frog_met_sprite_4:
     lda data__sprite_collision_bits
-    and #$10
+    and #SPRITE_BIT_UNUSED
     beq return_frog_checked
     lda data__sprite_4_shape
     cmp #$76                            // never true: the shape of sprite 4 stays at 85
@@ -382,8 +380,8 @@ return_frog_checked:
 check_frog_at_opening:
     // The far bank: the frog is home if it is in line with an opening whose state is 0, 1 or 2. It is lost if it is in
     // line with none, or if the opening is filled already or a crocodile is all the way in.
-    lda #$0D
-    sta SP0COL                          // light green
+    lda #LIGHT_GREEN
+    sta SP0COL
     jsr get_opening_at_frog
     bmi lose_frog_at_far_bank
     tax
@@ -392,19 +390,19 @@ check_frog_at_opening:
     bne check_opening_bonus
 fill_opening:
     stx data__opening_num
-    lda #$37                            // first character of the picture for a filled opening
+    lda #CHAR_OPENING_FILLED            // first character of the picture for a filled opening
     sta param__opening_char
-    lda #$05
+    lda #PICTURE_COLOR_HIRES
     sta data__opening_picture_color
     jsr display.draw_opening_picture
-    lda #$FF
+    lda #OPENING_FILLED
     sta data__opening_state_list,x
     lda #SOUND_OPENING_FILLED
     jsr sound.start_sound
     ldx cnt__time_left
     jsr calc_opening_points
     sta data__waiting_points_lo
-    lda #$60
+    lda #HOME_DELAY_START
     sta data__home_delay_frames
     sta data__prev_home_delay_frames
     jsr display.add_points_to_score
@@ -412,7 +410,7 @@ fill_opening:
     bne return_opening_filled
     // The last opening is filled: flag the end of the round, so that the next one starts once sound 7 is over, and pay
     // the extra points for it.
-    lda #$00
+    lda #ROUND_DUE
     sta state__round
     lda #SOUND_ROUND_COMPLETE
     jsr sound.start_sound
@@ -426,9 +424,9 @@ lose_frog_at_far_bank:
     jsr lose_frog
     rts
 check_opening_bonus:
-    cmp #$01                            // 1 is the bonus picture; 2, a crocodile coming in, is filled
+    cmp #OPENING_BONUS                  // 1 is the bonus picture; 2, a crocodile coming in, is filled
     bne fill_opening
-    lda #$FF
+    lda #NO_OPENING
     sta data__bonus_opening_num
     inc cnt__frog_bonus
     jmp fill_opening
@@ -462,7 +460,7 @@ check_frog_in_river:
     bne skip_frog_not_in_river
     lda idx__frog_row
     bmi skip_frog_not_in_river
-    cmp #$05
+    cmp #ROW_MIDDLE_BANK
     bmi check_river_lane
 skip_frog_not_in_river:
     rts
@@ -478,12 +476,12 @@ check_river_lane:
     asl
     asl
     sec
-    sbc #$04
+    sbc #TURTLE_GROUP_GAP
     sta data__turtle_group_width
     lda data__lane_object_size
     asl
     asl
-    adc #$12
+    adc #LOG_ENDS_WIDTH
     sta data__log_width
 check_next_river_object:
     // Try each object of the lane until one holds the frog; a zero position ends the list, and then the frog is in the
@@ -494,13 +492,13 @@ check_next_river_object:
     asl                                 // four steps to a column; bit 7, a mark on some objects, drops out
     asl
     ldx data__lane_object_kind
-    cpx #$01
+    cpx #OBJECT_LOG
     beq get_log_ends
     ldx idx__frog_row
     sec
     sbc data__lane_shift_list,x         // how far the lane has moved within a column, 0 to 3
     clc
-    adc #$04
+    adc #COLUMN_STEPS
     sta data__lane_object_right_offset
     sec
     sbc data__turtle_group_width
@@ -522,22 +520,22 @@ move_object_ends_with_lane:
     clc
     adc data__lane_object_left_offset
     bcs wrap_object_left_end
-    cmp #$C8                            // 200 steps: 50 columns, where the lane wraps around
+    cmp #LANE_COLUMNS * COLUMN_STEPS    // 200 steps: 50 columns, where the lane wraps around
     bcc keep_object_left_end
 wrap_object_left_end:
     sec
-    sbc #$C8
+    sbc #LANE_COLUMNS * COLUMN_STEPS
 keep_object_left_end:
     sta data__lane_object_left_x_pos
     lda temp__lane_x_pos
     clc
     adc data__lane_object_right_offset
     bcs wrap_object_right_end
-    cmp #$C8
+    cmp #LANE_COLUMNS * COLUMN_STEPS
     bcc compare_frog_with_object
 wrap_object_right_end:
     sec
-    sbc #$C8
+    sbc #LANE_COLUMNS * COLUMN_STEPS
 compare_frog_with_object:
     sta data__lane_object_right_x_pos
     lda MSIGX
@@ -545,7 +543,7 @@ compare_frog_with_object:
     lda SP0X
     ror
     sec                                 // half of x, less 6: the frog's middle, from the screen's left edge
-    sbc #$06
+    sbc #FROG_MIDDLE_OFFSET
     ldx data__lane_object_right_x_pos
     cpx data__lane_object_left_x_pos
     bcc check_wrapped_object
@@ -555,7 +553,7 @@ compare_frog_with_object:
     bcs check_next_river_object
     jmp check_diving_turtles
 lose_frog_in_water:
-    lda #$6D                            // first shape of the lost sequence; also selects the sound
+    lda #SHAPE_FROG_LOST_IN_RIVER       // first shape of the lost sequence; also selects the sound
     sta cnt__frog_lost_shape
     jsr lose_frog
 !return:
@@ -568,13 +566,13 @@ check_wrapped_object:
     jmp check_next_river_object
 check_diving_turtles:
     lda data__lane_object_kind
-    cmp #$02
+    cmp #OBJECT_TURTLES
     bne !return-
     lda (ptr__lane_layout_lo),y         // bit 7 of the position marks a group that dives
     bpl return_frog_on_turtles
     ldx idx__frog_row
     lda data__turtle_dive_stage_list,x  // dive stage of the frog's lane
-    cmp #$09                            // the one stage drawn with the deepest shape: under water
+    cmp #DIVE_STAGE_UNDER_WATER         // the one stage drawn with the deepest shape: under water
     beq lose_frog_in_water
 return_frog_on_turtles:
     rts
@@ -607,32 +605,32 @@ calc_opening_points:
 add_points_per_count:
     dex
     bmi add_fixed_points
-    adc #$02
+    adc #POINTS_TIME_UNIT
     jmp add_points_per_count
 add_fixed_points:
     sta data__time_bonus
-    adc #$05                            // fixed points, paid whatever the time left
+    adc #POINTS_OPENING                 // fixed points, paid whatever the time left
     ldx cnt__frog_bonus
     bne check_single_bonus
     tax
     lda SPENA
-    and #$FE                            // sprite 0, the frog
+    and #$FF - SPRITE_BIT_FROG          // sprite 0, the frog
     sta SPENA                           // bits %.......0
     txa
     jmp finish_opening_points
 check_single_bonus:
     cpx #$01
     bne add_double_bonus
-    ldx #$65                            // the shape that shows 200
+    ldx #SHAPE_BONUS_SINGLE             // the shape that shows 200
     stx state__frog_sprite_shape
-    adc #$14                            // adds 15 in decimal: the compare left the carry set
+    adc #POINTS_SINGLE_BONUS            // adds 15 in decimal: the compare left the carry set
     jmp finish_opening_points
 add_double_bonus:
-    ldx #$66                            // the shape that shows 400
+    ldx #SHAPE_BONUS_DOUBLE             // the shape that shows 400
     stx state__frog_sprite_shape
-    adc #$28                            // adds 29 in decimal: the carry is set here too
+    adc #POINTS_DOUBLE_BONUS            // adds 29 in decimal: the carry is set here too
 finish_opening_points:
-    ldx #$05
+    ldx #OUT_OF_PLAY_HOME
     stx cnt__frog_out_of_play
     cld
     rts
@@ -653,12 +651,12 @@ finish_opening_points:
 //----------------------------------------------------------------------------------------------------------------------
 get_opening_at_frog:
     lda MSIGX
-    and #$01                            // ninth bit of the frog's horizontal position
+    and #SPRITE_BIT_FROG                // ninth bit of the frog's horizontal position
     bne start_at_fifth_opening
     ldx #$00
     jmp check_next_opening
 start_at_fifth_opening:
-    ldx #$08
+    ldx #(OPENING_COUNT - 1) * 2
 check_next_opening:
     // Go through the openings from left to right. The limits rise, so the first one above the frog's position settles
     // it: a left limit means the frog is between openings, a right limit means it is inside one.
@@ -669,13 +667,13 @@ check_next_opening:
     cmp data__opening_x_pos_list,x
     bcc return_opening_number
     inx
-    cpx #$08                            // four openings tried: the fifth is past position 255
+    cpx #(OPENING_COUNT - 1) * 2        // four openings tried: the fifth is past position 255
     beq return_no_opening
-    cpx #$0A
+    cpx #OPENING_COUNT * 2
     beq return_no_opening
     jmp check_next_opening
 return_no_opening:
-    lda #$FF
+    lda #NO_OPENING
     rts
 return_opening_number:
     txa
@@ -698,10 +696,10 @@ return_opening_number:
 //   over.
 //----------------------------------------------------------------------------------------------------------------------
 lose_frog:
-    lda #$5A
+    lda #OUT_OF_PLAY_LOST
     sta cnt__frog_out_of_play
     lda cnt__frog_lost_shape
-    cmp #$6B                            // $6D: in the water; $6B: every other loss
+    cmp #SHAPE_FROG_LOST                // $6D: in the water; $6B: every other loss
     bne choose_other_lost_sound
     lda #SOUND_FROG_LOST
     bne start_frog_lost_sound           // always taken
@@ -709,8 +707,8 @@ choose_other_lost_sound:
     lda #SOUND_FROG_LOST_IN_RIVER
 start_frog_lost_sound:
     jsr sound.start_sound
-    lda #$0D
-    sta SP0COL                          // light green
+    lda #LIGHT_GREEN
+    sta SP0COL
     dec cnt__frogs_left                 // one frog fewer on the status line
     lda #$01
     sta flag__is_frog_lost

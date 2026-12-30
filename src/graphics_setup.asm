@@ -101,14 +101,14 @@ copy_chars_with_upside_down_copy:
     sta ptr__dst_lo
     lda data__first_char_set_next_addr_hi
     sta ptr__dst_hi
-    lda #$55                            // %01 in every pixel pair shows BGCOL1, the light blue of the water
+    lda #WATER_PIXELS                   // %01 in every pixel pair shows BGCOL1, the light blue of the water
     sta data__fill_value                // fill value for the blank characters of the first set
 copy_next_char_pair:
     // One source character per pass: its 8 rows go down the first character and, at the same time, up the second one,
     // which turns the copy upside down.
     lda #<data__second_char_set+7       // with an index of 8 down to 1 this reaches bytes 15 to 8 of the pair
     jsr calc_offset_pointer
-    ldy #$08
+    ldy #GRAPHICS_SIZE_CHAR
     sty idx__gfx_dst_offset
     ldy #$00
     sty idx__gfx_src_offset
@@ -127,15 +127,15 @@ copy_char_row_both_ways:
     bne copy_char_row_both_ways
     lda #<data__second_char_set+16
     jsr advance_dst_pointer
-    lda #$08
+    lda #GRAPHICS_SIZE_CHAR
     jsr advance_src_pointer
     jmp copy_next_char_pair
 add_blank_char_pair:
     // All bytes are copied: close the group with the two blank characters and keep the address after them for the next
     // group of the same set.
-    lda #$10                            // two blank characters of 8 bytes
+    lda #GRAPHICS_SIZE_CHAR_PAIR        // two blank characters of 8 bytes
     sta cnt__num_bytes_lo
-    lda #$10
+    lda #GRAPHICS_SIZE_CHAR_PAIR
     jsr advance_dst_pointer
     lda #$00
     sta data__fill_gap_len
@@ -143,7 +143,7 @@ add_blank_char_pair:
     sta data__fill_run_len
     lda data__fill_value
     jsr fill_runs_with_gaps
-    lda #$10
+    lda #GRAPHICS_SIZE_CHAR_PAIR
     jsr calc_offset_pointer
     lda data__char_set_choice
     beq keep_second_set_next_addr
@@ -287,17 +287,17 @@ store_rotated_byte:
     lda cnt__shifted_cols
     cmp data__graphics_block_len
     beq wrap_last_bit
-    lda #$10
+    lda #GRAPHICS_SIZE_CHAR_PAIR
     jsr advance_src_pointer
-    lda #$10
+    lda #GRAPHICS_SIZE_CHAR_PAIR
     jsr advance_dst_pointer
     plp
     jmp rotate_column_byte
 wrap_last_bit:
-    lda #$01                            // lowest bit when rotating left, highest when rotating right
+    lda #WRAPPED_BIT_LEFT               // lowest bit when rotating left, highest when rotating right
     ldx flag__is_lane_moving_right
     beq add_wrapped_bit
-    lda #$80
+    lda #WRAPPED_BIT_RIGHT
 add_wrapped_bit:
     plp
     bcc next_pixel_row
@@ -305,7 +305,7 @@ add_wrapped_bit:
     sta (ptr__graphics_block_lo),y
 next_pixel_row:
     iny
-    cpy #$10                            // also leaves the carry clear for the next row's first column
+    cpy #GRAPHICS_SIZE_CHAR_PAIR        // also leaves the carry clear for the next row's first column
     bne rotate_pixel_row
     // One bit done. Any further pass takes the copy as its own source.
     dec cnt__bit_shifts_to_make
@@ -326,7 +326,7 @@ finish_shifted_copy:
     asl
     asl
     sta data__shifted_block_len
-    ldx #$08                            // selects ptr__graphics_block_lo
+    ldx #<ptr__graphics_block_lo        // selects ptr__graphics_block_lo
     jsr advance_zp_pointer
     rts
 
@@ -388,12 +388,12 @@ advance_src_pointer:
 //----------------------------------------------------------------------------------------------------------------------
 advance_zp_pointer:
     clc
-    adc D6510,x                         // D6510 is address 0, so X alone picks the pointer
-    sta D6510,x
+    adc ZERO_PAGE,x                     // ZERO_PAGE is address 0, so X alone picks the pointer
+    sta ZERO_PAGE,x
     inx
-    lda D6510,x
+    lda ZERO_PAGE,x
     adc #$00                            // only the carry out of the low byte
-    sta D6510,x
+    sta ZERO_PAGE,x
     rts
 
 //----------------------------------------------------------------------------------------------------------------------
@@ -422,7 +422,7 @@ copy_char_shape:
     asl
     sta ptr__gfx_src_lo
     lda #$00
-    adc #$D0                            // carry is bit 5 of the code: codes 32 to 63 lie 256 bytes further on
+    adc #CHAR_ROM_PAGE                  // carry is bit 5 of the code: codes 32 to 63 lie 256 bytes further on
     sta ptr__gfx_src_hi
     pla
     and #$01                            // the carry bit of the saved status: bit 7 of the code
@@ -435,9 +435,9 @@ copy_char_shape_row:
     lda (ptr__gfx_src_lo),y             // Y from $00 up to $07, 8 passes
     sta (ptr__dst_lo),y
     iny
-    cpy #$08
+    cpy #GRAPHICS_SIZE_CHAR
     bne copy_char_shape_row
-    lda #$08
+    lda #GRAPHICS_SIZE_CHAR
     jsr advance_dst_pointer
     rts
 
@@ -461,17 +461,17 @@ copy_char_shape_row:
 // - Set-up uses it four times: for two shapes of the frog and for the two shapes of the snake.
 //----------------------------------------------------------------------------------------------------------------------
 mirror_sprite_shape:
-    ldy #$3E                            // last of the 63 shape bytes; the copy is filled backwards
+    ldy #SPRITE_PICTURE_BYTES - 1       // last of the 63 shape bytes; the copy is filled backwards
     sty idx__gfx_dst_offset
-    ldy #$3C                            // left byte of the bottom row
+    ldy #SPRITE_PICTURE_BYTES - SPRITE_ROW_BYTES  // left byte of the bottom row
     sty idx__gfx_src_offset
 mirror_sprite_row:
     // One row at a time from the bottom up: the source row is read left to right while the copy is written right to
     // left.
-    lda #$03
+    lda #SPRITE_ROW_BYTES
     sta cnt__mirror_row_bytes_left
 mirror_sprite_byte:
-    ldx #$08
+    ldx #BITS_IN_BYTE
     ldy idx__gfx_src_offset
     lda (ptr__gfx_src_lo),y
 reverse_next_bit:
@@ -489,12 +489,12 @@ reverse_next_bit:
     bne mirror_sprite_byte
     lda idx__gfx_src_offset
     sec
-    sbc #$06                            // from just past this row back to the left byte of the row above
+    sbc #2 * SPRITE_ROW_BYTES           // from just past this row back to the left byte of the row above
     sta idx__gfx_src_offset
     jmp mirror_sprite_row
 advance_to_next_sprite_shape:
-    ldx #$24                            // selects ptr__sprite_shape_dst_lo
-    lda #$40
+    ldx #<ptr__sprite_shape_dst_lo      // selects ptr__sprite_shape_dst_lo
+    lda #GRAPHICS_SIZE_SPRITE
     jsr advance_zp_pointer
     rts
 
@@ -514,14 +514,14 @@ advance_to_next_sprite_shape:
 // - Set-up uses it twice, both times for a shape of the frog.
 //----------------------------------------------------------------------------------------------------------------------
 copy_sprite_upside_down:
-    ldy #$3E                            // last of the 63 bytes of a shape
+    ldy #SPRITE_PICTURE_BYTES - 1       // last of the 63 bytes of a shape
     sty idx__gfx_dst_offset
-    ldy #$02                            // last byte of the top row
+    ldy #SPRITE_ROW_BYTES - 1           // last byte of the top row
     sty idx__gfx_src_offset
 copy_flipped_sprite_row:
     // The copy is filled from its last byte back to its first, while the source is read from its top row down. Within a
     // row both go right to left.
-    ldx #$03
+    ldx #SPRITE_ROW_BYTES
 copy_flipped_sprite_byte:
     ldy idx__gfx_src_offset
     lda (ptr__gfx_src_lo),y
@@ -534,11 +534,11 @@ copy_flipped_sprite_byte:
     bne copy_flipped_sprite_byte
     clc
     lda idx__gfx_src_offset
-    adc #$06                            // from before this row's first byte to the next row's last
+    adc #2 * SPRITE_ROW_BYTES           // from before this row's first byte to the next row's last
     sta idx__gfx_src_offset
     jmp copy_flipped_sprite_row
 advance_to_next_sprite_copy:
-    ldx #$24                            // selects ptr__sprite_shape_dst_lo
-    lda #$40                            // a shape takes 64 bytes, one more than its picture
+    ldx #<ptr__sprite_shape_dst_lo      // selects ptr__sprite_shape_dst_lo
+    lda #GRAPHICS_SIZE_SPRITE           // a shape takes 64 bytes, one more than its picture
     jsr advance_zp_pointer
     rts

@@ -50,17 +50,17 @@ begin_requested_sound:
     // frequency; its second byte is the number of note bytes in a step.
     ldy #$00
     lda (ptr__sound_data_lo),y
-    and #$7F
+    and #SOUND_STEP_FRAMES_MASK
     sta data__sound_frames_per_step
     sta cnt__sound_step_frames
     dec cnt__sound_step_frames          // one short of the delay: the first step is due at once
     lda (ptr__sound_data_lo),y
-    and #$80
+    and #SOUND_NOTE_IS_HIGH_BYTE
     sta data__sound_note_form
     iny
     lda (ptr__sound_data_lo),y
     sta data__sound_bytes_per_step
-    lda #$02
+    lda #SOUND_HEADER_SIZE
     jsr advance_sound_pointer
 keep_curr_sound:
     rts
@@ -144,9 +144,9 @@ set_up_sound_voice:
     adc #SID_VOICE_2
     tax
     iny
-    cpy #$03
+    cpy #SOUND_VOICE_COUNT
     bne set_up_sound_voice
-    lda #$03
+    lda #SOUND_VOICE_COUNT
     jsr advance_sound_pointer
     lda #$00
     sta flag__is_sound_new
@@ -161,13 +161,13 @@ count_sound_delay:
     bne !return-
     lda #$00
     sta cnt__sound_step_frames
-    lda #$0F                            // the set-up left the volume at 0 until these first notes
+    lda #VOLUME_FULL                    // the set-up left the volume at 0 until these first notes
     sta SIGVOL                          // VOL 15, voice 3 audible, high-pass off, band-pass off, low-pass off
     ldx #SID_VOICE_1
     ldy #$00
 play_voice_note:
     lda (ptr__sound_data_lo),y
-    cmp #$FF                            // end mark, so no note can have this value
+    cmp #SOUND_END_MARK                 // end mark, so no note can have this value
     beq end_sound
     lda data__sound_note_form
     beq split_note_byte
@@ -187,7 +187,7 @@ split_note_byte:
     ror
     ror
     ror
-    and #$C0                            // the note's two lowest bits, now at the top of the low byte
+    and #SOUND_NOTE_LOW_BITS_MASK       // the note's two lowest bits, now at the top of the low byte
     sta FRELO1,x                        // a note of 0 leaves the frequency at 0: a rest
 next_voice_note:
     txa
@@ -269,26 +269,48 @@ ptr__snd__sound_list:
 // Voice 1 has the melody and voices 2 and 3 the accompaniment; voice 3 rests in every other step.
 //----------------------------------------------------------------------------------------------------------------------
 snd__game_or_round_start:
-    .byte $0C,$03,$94,$94,$94,$71,$2D,$00,$59,$2D,$38,$59,$22,$00,$59,$2D
-    .byte $38,$71,$2D,$00,$59,$2D,$38,$59,$22,$00,$59,$2D,$38,$77,$32,$00
-    .byte $77,$32,$3C,$71,$26,$00,$71,$32,$3C,$64,$32,$00,$00,$32,$3C,$00
-    .byte $22,$00,$00,$32,$3C,$77,$32,$00,$77,$32,$3C,$71,$22,$00,$71,$32
-    .byte $3C,$64,$32,$00,$64,$32,$3C,$96,$22,$00,$96,$32,$3C,$86,$32,$00
-    .byte $77,$32,$3C,$71,$22,$00,$64,$32,$3C,$59,$2D,$38,$FF
+    .byte 12, 3
+    .byte sustain_wave(9, WAVE_PULSE), sustain_wave(9, WAVE_PULSE), sustain_wave(9, WAVE_PULSE)
+    .byte NOTE_A4, NOTE_F3, NOTE_REST, NOTE_F4, NOTE_F3, NOTE_A3
+    .byte NOTE_F4, NOTE_C3, NOTE_REST, NOTE_F4, NOTE_F3, NOTE_A3
+    .byte NOTE_A4, NOTE_F3, NOTE_REST, NOTE_F4, NOTE_F3, NOTE_A3
+    .byte NOTE_F4, NOTE_C3, NOTE_REST, NOTE_F4, NOTE_F3, NOTE_A3
+    .byte NOTE_B_FLAT_4, NOTE_G3, NOTE_REST, NOTE_B_FLAT_4, NOTE_G3, NOTE_B_FLAT_3
+    .byte NOTE_A4, NOTE_D3, NOTE_REST, NOTE_A4, NOTE_G3, NOTE_B_FLAT_3
+    .byte NOTE_G4, NOTE_G3, NOTE_REST, NOTE_REST, NOTE_G3, NOTE_B_FLAT_3
+    .byte NOTE_REST, NOTE_C3, NOTE_REST, NOTE_REST, NOTE_G3, NOTE_B_FLAT_3
+    .byte NOTE_B_FLAT_4, NOTE_G3, NOTE_REST, NOTE_B_FLAT_4, NOTE_G3, NOTE_B_FLAT_3
+    .byte NOTE_A4, NOTE_C3, NOTE_REST, NOTE_A4, NOTE_G3, NOTE_B_FLAT_3
+    .byte NOTE_G4, NOTE_G3, NOTE_REST, NOTE_G4, NOTE_G3, NOTE_B_FLAT_3
+    .byte NOTE_D5, NOTE_C3, NOTE_REST, NOTE_D5, NOTE_G3, NOTE_B_FLAT_3
+    .byte NOTE_C5, NOTE_G3, NOTE_REST, NOTE_B_FLAT_4, NOTE_G3, NOTE_B_FLAT_3
+    .byte NOTE_A4, NOTE_C3, NOTE_REST, NOTE_G4, NOTE_G3, NOTE_B_FLAT_3
+    .byte NOTE_F4, NOTE_F3, NOTE_A3
+    .byte SOUND_END_MARK
 
 //----------------------------------------------------------------------------------------------------------------------
 // Sound 6, the tune for the end of the game, when no player has a frog left: 60 steps of 4 frames and two notes, the
 // melody and its accompaniment.
 //----------------------------------------------------------------------------------------------------------------------
 snd__game_over:
-    .byte $04,$02,$94,$94,$04,$64,$2A,$64,$2A,$64,$2A,$64,$2A,$00,$32,$00
-    .byte $32,$64,$32,$64,$32,$86,$2A,$86,$2A,$86,$2A,$00,$00,$86,$32,$86
-    .byte $32,$86,$32,$86,$32,$A9,$22,$A9,$22,$A9,$22,$A9,$22,$96,$32,$86
-    .byte $32,$7F,$32,$71,$32,$64,$2A,$64,$2A,$64,$2A,$64,$2A,$64,$32,$64
-    .byte $32,$64,$32,$64,$32,$59,$26,$59,$26,$59,$26,$00,$00,$64,$32,$64
-    .byte $32,$64,$32,$00,$00,$4B,$2D,$4B,$2D,$4B,$2D,$00,$00,$64,$32,$64
-    .byte $32,$64,$32,$00,$00,$55,$22,$55,$22,$55,$22,$00,$00,$64,$32,$64
-    .byte $32,$64,$32,$00,$00,$43,$2A,$43,$2A,$43,$2A,$43,$2A,$FF
+    .byte 4, 2
+    .byte sustain_wave(9, WAVE_PULSE), sustain_wave(9, WAVE_PULSE), sustain_wave(0, WAVE_PULSE)
+    .byte NOTE_G4, NOTE_E3, NOTE_G4, NOTE_E3, NOTE_G4, NOTE_E3, NOTE_G4, NOTE_E3
+    .byte NOTE_REST, NOTE_G3, NOTE_REST, NOTE_G3, NOTE_G4, NOTE_G3, NOTE_G4, NOTE_G3
+    .byte NOTE_C5, NOTE_E3, NOTE_C5, NOTE_E3, NOTE_C5, NOTE_E3, NOTE_REST, NOTE_REST
+    .byte NOTE_C5, NOTE_G3, NOTE_C5, NOTE_G3, NOTE_C5, NOTE_G3, NOTE_C5, NOTE_G3
+    .byte NOTE_E5, NOTE_C3, NOTE_E5, NOTE_C3, NOTE_E5, NOTE_C3, NOTE_E5, NOTE_C3
+    .byte NOTE_D5, NOTE_G3, NOTE_C5, NOTE_G3, NOTE_B4, NOTE_G3, NOTE_A4, NOTE_G3
+    .byte NOTE_G4, NOTE_E3, NOTE_G4, NOTE_E3, NOTE_G4, NOTE_E3, NOTE_G4, NOTE_E3
+    .byte NOTE_G4, NOTE_G3, NOTE_G4, NOTE_G3, NOTE_G4, NOTE_G3, NOTE_G4, NOTE_G3
+    .byte NOTE_F4, NOTE_D3, NOTE_F4, NOTE_D3, NOTE_F4, NOTE_D3, NOTE_REST, NOTE_REST
+    .byte NOTE_G4, NOTE_G3, NOTE_G4, NOTE_G3, NOTE_G4, NOTE_G3, NOTE_REST, NOTE_REST
+    .byte NOTE_D4, NOTE_F3, NOTE_D4, NOTE_F3, NOTE_D4, NOTE_F3, NOTE_REST, NOTE_REST
+    .byte NOTE_G4, NOTE_G3, NOTE_G4, NOTE_G3, NOTE_G4, NOTE_G3, NOTE_REST, NOTE_REST
+    .byte NOTE_E4, NOTE_C3, NOTE_E4, NOTE_C3, NOTE_E4, NOTE_C3, NOTE_REST, NOTE_REST
+    .byte NOTE_G4, NOTE_G3, NOTE_G4, NOTE_G3, NOTE_G4, NOTE_G3, NOTE_REST, NOTE_REST
+    .byte NOTE_C4, NOTE_E3, NOTE_C4, NOTE_E3, NOTE_C4, NOTE_E3, NOTE_C4, NOTE_E3
+    .byte SOUND_END_MARK
 
 //----------------------------------------------------------------------------------------------------------------------
 // Sound 7, the tune for a completed round, when the last opening is filled: 29 steps of 12 frames and two notes, the
@@ -297,64 +319,96 @@ snd__game_over:
 // the tune starts on. The next round waits for the end of the tune.
 //----------------------------------------------------------------------------------------------------------------------
 snd__round_complete:
-    .byte $0C,$02,$94,$94,$04,$59,$38,$64,$43,$71,$38,$77,$43,$86,$38,$00
-    .byte $43,$71,$38,$00,$43,$59,$38,$64,$43,$71,$38,$64,$43,$59,$38,$00
-    .byte $43,$59,$38,$00,$43,$59,$38,$64,$43,$71,$38,$77,$43,$86,$38,$00
-    .byte $43,$71,$38,$00,$43,$86,$3C,$77,$43,$71,$3C,$64,$43,$59,$38,$FF
+    .byte 12, 2
+    .byte sustain_wave(9, WAVE_PULSE), sustain_wave(9, WAVE_PULSE), sustain_wave(0, WAVE_PULSE)
+    .byte NOTE_F4, NOTE_A3, NOTE_G4, NOTE_C4, NOTE_A4, NOTE_A3, NOTE_B_FLAT_4, NOTE_C4
+    .byte NOTE_C5, NOTE_A3, NOTE_REST, NOTE_C4, NOTE_A4, NOTE_A3, NOTE_REST, NOTE_C4
+    .byte NOTE_F4, NOTE_A3, NOTE_G4, NOTE_C4, NOTE_A4, NOTE_A3, NOTE_G4, NOTE_C4
+    .byte NOTE_F4, NOTE_A3, NOTE_REST, NOTE_C4, NOTE_F4, NOTE_A3, NOTE_REST, NOTE_C4
+    .byte NOTE_F4, NOTE_A3, NOTE_G4, NOTE_C4, NOTE_A4, NOTE_A3, NOTE_B_FLAT_4, NOTE_C4
+    .byte NOTE_C5, NOTE_A3, NOTE_REST, NOTE_C4, NOTE_A4, NOTE_A3, NOTE_REST, NOTE_C4
+    .byte NOTE_C5, NOTE_B_FLAT_3, NOTE_B_FLAT_4, NOTE_C4, NOTE_A4, NOTE_B_FLAT_3, NOTE_G4, NOTE_C4
+    .byte NOTE_F4, NOTE_A3
+    .byte SOUND_END_MARK
 
 //----------------------------------------------------------------------------------------------------------------------
 // Sound 0, played each time the frog starts a move: 8 steps of one frame and three notes. $FE is a note like any other,
 // close to the highest frequency the SID can play.
 //----------------------------------------------------------------------------------------------------------------------
 snd__frog_move:
-    .byte $81,$03,$84,$44,$24,$09,$24,$17,$26,$FE,$FE,$2F,$FE,$FE,$30,$FE
-    .byte $FE,$39,$FE,$FE,$3A,$FE,$FE,$4B,$E2,$FE,$42,$4C,$E3,$FF
+    .byte SOUND_NOTE_IS_HIGH_BYTE | 1, 3
+    .byte sustain_wave(8, WAVE_PULSE), sustain_wave(4, WAVE_PULSE), sustain_wave(2, WAVE_PULSE)
+    .byte $09,$24,$17, $26,$FE,$FE, $2F,$FE,$FE, $30,$FE,$FE
+    .byte $39,$FE,$FE, $3A,$FE,$FE, $4B,$E2,$FE, $42,$4C,$E3
+    .byte SOUND_END_MARK
 
 //----------------------------------------------------------------------------------------------------------------------
 // Sound 4, for a frog that is lost in any way but in the water of the river: 29 steps of one frame and three notes.
 // Voice 1 jumps up after the first step and then falls almost without a break.
 //----------------------------------------------------------------------------------------------------------------------
 snd__frog_lost:
-    .byte $81,$03,$C4,$24,$14,$08,$2D,$E2,$1B,$FE,$FE,$18,$79,$FE,$16,$43
-    .byte $FE,$14,$3D,$FE,$12,$FE,$FE,$10,$32,$FE,$10,$2E,$FE,$0F,$2B,$FE
-    .byte $10,$43,$FE,$0D,$3F,$FE,$0B,$24,$FE,$0C,$21,$FE,$0B,$1F,$FE,$0A
-    .byte $1E,$32,$0A,$1D,$30,$09,$1B,$2D,$09,$2C,$3E,$09,$19,$FE,$08,$19
-    .byte $FE,$08,$17,$26,$07,$17,$43,$07,$17,$42,$07,$14,$3F,$06,$15,$2F
-    .byte $07,$14,$2E,$13,$2C,$FE,$06,$13,$1E,$06,$12,$1D,$FF
+    .byte SOUND_NOTE_IS_HIGH_BYTE | 1, 3
+    .byte sustain_wave(12, WAVE_PULSE), sustain_wave(2, WAVE_PULSE), sustain_wave(1, WAVE_PULSE)
+    .byte $08,$2D,$E2, $1B,$FE,$FE, $18,$79,$FE, $16,$43,$FE
+    .byte $14,$3D,$FE, $12,$FE,$FE, $10,$32,$FE, $10,$2E,$FE
+    .byte $0F,$2B,$FE, $10,$43,$FE, $0D,$3F,$FE, $0B,$24,$FE
+    .byte $0C,$21,$FE, $0B,$1F,$FE, $0A,$1E,$32, $0A,$1D,$30
+    .byte $09,$1B,$2D, $09,$2C,$3E, $09,$19,$FE, $08,$19,$FE
+    .byte $08,$17,$26, $07,$17,$43, $07,$17,$42, $07,$14,$3F
+    .byte $06,$15,$2F, $07,$14,$2E, $13,$2C,$FE, $06,$13,$1E
+    .byte $06,$12,$1D
+    .byte SOUND_END_MARK
 
 //----------------------------------------------------------------------------------------------------------------------
 // Sound 3, for a frog that is lost in the river because it is on no floating object: 33 steps of one frame and two
 // notes. The notes of voice 1 rise and fall several times.
 //----------------------------------------------------------------------------------------------------------------------
 snd__frog_lost_in_river:
-    .byte $81,$02,$64,$14,$04,$08,$0F,$07,$10,$1E,$27,$22,$65,$26,$74,$2B
-    .byte $09,$32,$FE,$36,$FE,$2F,$38,$28,$31,$23,$2B,$1F,$2B,$1D,$58,$1E
-    .byte $3B,$22,$65,$25,$73,$2B,$1E,$32,$27,$33,$1D,$2C,$1D,$26,$34,$22
-    .byte $66,$1E,$2A,$1F,$57,$1E,$5E,$23,$6A,$28,$21,$2D,$1E,$1F,$34,$32
-    .byte $27,$2B,$1D,$25,$31,$22,$11,$FF
+    .byte SOUND_NOTE_IS_HIGH_BYTE | 1, 2
+    .byte sustain_wave(6, WAVE_PULSE), sustain_wave(1, WAVE_PULSE), sustain_wave(0, WAVE_PULSE)
+    .byte $08,$0F, $07,$10, $1E,$27, $22,$65, $26,$74, $2B,$09
+    .byte $32,$FE, $36,$FE, $2F,$38, $28,$31, $23,$2B, $1F,$2B
+    .byte $1D,$58, $1E,$3B, $22,$65, $25,$73, $2B,$1E, $32,$27
+    .byte $33,$1D, $2C,$1D, $26,$34, $22,$66, $1E,$2A, $1F,$57
+    .byte $1E,$5E, $23,$6A, $28,$21, $2D,$1E, $1F,$34, $32,$27
+    .byte $2B,$1D, $25,$31, $22,$11
+    .byte SOUND_END_MARK
 
 // Sound 2, for a frog that fills an opening in the far bank: 25 steps of one frame and two notes.
 snd__opening_filled:
-    .byte $81,$02,$54,$24,$04,$04,$0E,$17,$26,$16,$31,$16,$1C,$17,$28,$16
-    .byte $2B,$18,$27,$1B,$28,$1C,$2A,$16,$1E,$18,$30,$1B,$34,$1C,$10,$1C
-    .byte $40,$1F,$33,$1F,$44,$04,$1F,$03,$1B,$1D,$2E,$08,$23,$1B,$23,$1D
-    .byte $2A,$13,$1D,$1D,$41,$1E,$44,$FF
+    .byte SOUND_NOTE_IS_HIGH_BYTE | 1, 2
+    .byte sustain_wave(5, WAVE_PULSE), sustain_wave(2, WAVE_PULSE), sustain_wave(0, WAVE_PULSE)
+    .byte $04,$0E, $17,$26, $16,$31, $16,$1C, $17,$28, $16,$2B
+    .byte $18,$27, $1B,$28, $1C,$2A, $16,$1E, $18,$30, $1B,$34
+    .byte $1C,$10, $1C,$40, $1F,$33, $1F,$44, $04,$1F, $03,$1B
+    .byte $1D,$2E, $08,$23, $1B,$23, $1D,$2A, $13,$1D, $1D,$41
+    .byte $1E,$44
+    .byte SOUND_END_MARK
 
 //----------------------------------------------------------------------------------------------------------------------
 // Sound 1, for a frog that meets sprite 1 and earns a bonus: 73 steps of one frame and one note, climbing in short
 // rising runs.
 //----------------------------------------------------------------------------------------------------------------------
 snd__sprite_1_bonus:
-    .byte $81,$01,$B4,$04,$04,$0A,$0B,$0B,$0C,$0E,$0B,$0C,$0C,$0D,$0D,$0B
-    .byte $0C,$0D,$0C,$0E,$0F,$0E,$0C,$0E,$0F,$10,$0E,$0E,$0F,$0F,$10,$0D
-    .byte $0F,$0F,$10,$12,$10,$0F,$10,$12,$13,$10,$10,$10,$12,$14,$12,$11
-    .byte $12,$14,$16,$19,$12,$14,$16,$19,$1B,$13,$16,$18,$1A,$1D,$14,$18
-    .byte $1A,$1D,$1E,$16,$19,$1D,$1F,$24,$2B,$1C,$1E,$24,$2B,$32,$FF
+    .byte SOUND_NOTE_IS_HIGH_BYTE | 1, 1
+    .byte sustain_wave(11, WAVE_PULSE), sustain_wave(0, WAVE_PULSE), sustain_wave(0, WAVE_PULSE)
+    .byte $0A, $0B, $0B, $0C, $0E, $0B, $0C, $0C, $0D, $0D, $0B, $0C
+    .byte $0D, $0C, $0E, $0F, $0E, $0C, $0E, $0F, $10, $0E, $0E, $0F
+    .byte $0F, $10, $0D, $0F, $0F, $10, $12, $10, $0F, $10, $12, $13
+    .byte $10, $10, $10, $12, $14, $12, $11, $12, $14, $16, $19, $12
+    .byte $14, $16, $19, $1B, $13, $16, $18, $1A, $1D, $14, $18, $1A
+    .byte $1D, $1E, $16, $19, $1D, $1F, $24, $2B, $1C, $1E, $24, $2B
+    .byte $32
+    .byte SOUND_END_MARK
 
 //----------------------------------------------------------------------------------------------------------------------
 // Sound 5, the warning when five units of time are left: 17 steps of 3 frames and one note. Three falling notes with
 // rests between them, played three times.
 //----------------------------------------------------------------------------------------------------------------------
 snd__time_warning:
-    .byte $03,$01,$94,$04,$04,$2D,$00,$28,$00,$26,$00,$2D,$00,$28,$00,$26
-    .byte $00,$2D,$00,$28,$00,$26,$FF
+    .byte 3, 1
+    .byte sustain_wave(9, WAVE_PULSE), sustain_wave(0, WAVE_PULSE), sustain_wave(0, WAVE_PULSE)
+    .byte NOTE_F3, NOTE_REST, NOTE_E_FLAT_3, NOTE_REST, NOTE_D3, NOTE_REST
+    .byte NOTE_F3, NOTE_REST, NOTE_E_FLAT_3, NOTE_REST, NOTE_D3, NOTE_REST
+    .byte NOTE_F3, NOTE_REST, NOTE_E_FLAT_3, NOTE_REST, NOTE_D3
+    .byte SOUND_END_MARK

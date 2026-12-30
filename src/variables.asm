@@ -49,6 +49,15 @@
 // The values in the program file are not a game state: they are what the KERNAL's screen editor had left in these zero
 // page cells, such as its table of screen lines and its color RAM pointer.
 .label data__swapped_game_state_list = $C3
+// Stored copy of the VIC registers $D001-$D015, one byte each, kept at the bottom of the stack page.
+// Entry 0 belongs to SP0Y (sprite 0 y position) and entry 20 to SPENA (sprite enable). Between them are the other
+// sprite positions, the ninth x bits, the screen control register SCROLY, the raster line and the light pen. The x
+// position of sprite 0 (SP0X) is not included.
+// swap_or_save_game_state walks it from the last entry to the first and stores every register here. In a swap it also
+// writes the old entry to the chip, except for SCROLY and RASTER.
+// The bytes loaded here are not register values: they are the start of the decruncher's bit reader, which goes on in
+// unused_read_packed_byte. The reset at the end of set-up overwrites them with the first real copy.
+.label data__vic_register_save_list = $0100
 .label CINV = $0314
 .label CINV_hi = $0315
 .label data__sprite_1_shape = $47F9
@@ -315,17 +324,20 @@
 .label cnt__sprite_3_animation_delay = $C2
 // High byte of the address the decruncher wrote to before the game started. The game does not use it.
 .label data__decruncher_dst_hi = $FF
-// BASIC's vectors and the cells after them, as they are after power-on; the game does not use them.
-// - +0, 12 bytes: the addresses of six BASIC routines, low byte first
-// - +12, 4 bytes: register values for SYS, all 0
-// - +16, 3 bytes: the jump that the USR function takes, which leads to BASIC's error message
-// - +19: a free byte
-.label data__basic_vector_list = $0300
+// End of the bit reader of the decruncher that unpacked the program into memory. The game never runs it.
+// Notes:
+// - The first instruction steps the address in the load after it back by one: the packed data was read from its end to
+//   its start.
+// - The start of the routine is what data__vic_register_save_list holds in the program file; the game overwrites it
+//   with the registers.
+.label unused_read_packed_byte = $0115
+.label data__game_screen = $4400
 .label data__status_line_player_char = $4404
 .label data__status_line_frogs_char = $4417
 .label state__frog_sprite_shape = $47F8
 .label data__sprite_2_shape = $47FA
 // names for one use of a cell whose other uses never share its value
+.label ZERO_PAGE = $00
 .label ptr__shift_src_lo = $04
 .label ptr__shift_src_hi = $05
 .label ptr__offset_dst_lo = $08

@@ -117,7 +117,7 @@ The last 0 of the score is painted on. The score is kept in tens as four decimal
 
 The notes say how each statement is known. An input such as `joystick` is a fixed sequence of stick or key presses, the same in every test; `idle` is none.
 
-[^1]: **Observed**. Tested on VICE with the `idle` input for 500 frames, expecting `$D018` is written by `$6918`, `$6C0D`: confirmed ($D018 was written by $6918, $6C0D). Rests on `$6918`, `$6C0D`, `$6924`, `$6926`, `$6C10`, `$6C12`.
+[^1]: **Observed**. Tested on VICE with the `idle` input for 500 frames, expecting `$D018` is written by `$6918`, `$6C0D`: confirmed ($D018 was written by $6918, $6C0D). Rests on `$6918`, `$6C0D`, `$6924`, `$6926`, `$6C10`, `$6C12`. (This source leaves it out: nothing uses it.)
 [^2]: **Code**. From the code at `$691B`, `$691D`, `$691F`, `$6929`, `$6C15`.
 [^3]: **Observed**. Tested on VICE with the `idle` input for 500 frames, expecting `$0094-$009C` is written by `$7092`, `$709A`: confirmed ($0094-$009C was written by $7092, $709A). Rests on `$7092`, `$7094`, `$709A`, `$70BC`, `$6F52`, `$6F95`, `$700C`, `$6832`, `$6871`.
 [^4]: **Code**. From the code at `$6C2C`, `$6C2F`, `$6C32`, `$7076`, `$7135`, `$7139`, `$713B`.

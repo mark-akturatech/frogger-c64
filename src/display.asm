@@ -15,14 +15,14 @@
 // draw_status_lines copies it to the bottom row from column 1, the same four cells txt__slow is written to.
 //----------------------------------------------------------------------------------------------------------------------
 txt__fast:
-    .byte $34,$33,$37,$38
+    bottom_row_text("FAST")
 
 //----------------------------------------------------------------------------------------------------------------------
 // The word SLOW in the character codes of the bottom row: $37 S, $35 L, $36 O, $39 W.
 // draw_status_lines copies it to the bottom row from column 1, the same four cells txt__fast is written to.
 //----------------------------------------------------------------------------------------------------------------------
 txt__slow:
-    .byte $37,$35,$36,$39
+    bottom_row_text("SLOW")
 
 //----------------------------------------------------------------------------------------------------------------------
 // The word TIMER in the character codes of the bottom row: $38 T, $3A I, $3B M, $3C E, $3D R.
@@ -30,7 +30,7 @@ txt__slow:
 // the word is not wanted, data__timer_cover_char_list goes over the same cells.
 //----------------------------------------------------------------------------------------------------------------------
 txt__timer:
-    .byte $38,$3A,$3B,$3C,$3D
+    bottom_row_text("TIMER")
 
 //----------------------------------------------------------------------------------------------------------------------
 // The text "R=" in the character codes of the bottom row: $3D R, $3E the equals sign.
@@ -38,7 +38,7 @@ txt__timer:
 // it.
 //----------------------------------------------------------------------------------------------------------------------
 txt__r_equals:
-    .byte $3D,$3E
+    bottom_row_text("R=")
 
 //----------------------------------------------------------------------------------------------------------------------
 // Eight times character $31, the plain character that set-up fills the bottom two screen rows with.
@@ -46,7 +46,8 @@ txt__r_equals:
 // them and the two digits of the time bonus, so that the row is plain there again.
 //----------------------------------------------------------------------------------------------------------------------
 data__timer_cover_char_list:
-    .byte $31,$31,$31,$31,$31,$31,$31,$31
+    .byte CHAR_BOTTOM_ROWS,CHAR_BOTTOM_ROWS,CHAR_BOTTOM_ROWS,CHAR_BOTTOM_ROWS,CHAR_BOTTOM_ROWS
+    .byte CHAR_BOTTOM_ROWS,CHAR_BOTTOM_ROWS,CHAR_BOTTOM_ROWS
 
 .segment Display2
 
@@ -63,20 +64,20 @@ data__timer_cover_char_list:
 //   river is cleared again every frame.
 //----------------------------------------------------------------------------------------------------------------------
 clear_river:
-    lda #$07                            // character code of empty water
+    lda #CHAR_WATER                     // character code of empty water
     // Ten rows of 40 characters are 400 bytes, too many for one 8-bit index: 255 are filled here and the other 145 by
     // the second loop.
     ldy #$FF
 fill_upper_river:
-    sta $4477,y                         // Y from $FF down to $01, 255 passes; fills 255 bytes with $07
+    sta data__game_screen+2*40+39,y     // Y from $FF down to $01, 255 passes; fills 255 bytes with CHAR_WATER
     dey
     bne fill_upper_river
-    ldy #$91
+    ldy #RIVER_ROWS * SCREEN_COLUMNS - 255
 fill_lower_river:
-    sta $4576,y                         // Y from $91 down to $01, 145 passes; fills 145 bytes with $07
+    sta data__game_screen+9*40+14,y     // Y from $91 down to $01, 145 passes; fills 145 bytes with CHAR_WATER
     dey
     bne fill_lower_river
-    lda #$FE
+    lda #ROUND_ROAD_TO_DRAW
     sta state__round
     rts
 
@@ -100,24 +101,24 @@ fill_lower_river:
 //----------------------------------------------------------------------------------------------------------------------
 draw_openings_and_clear_road:
     // The five openings, from the rightmost to the leftmost: the state of each one picks what is drawn in it.
-    ldy #$04
+    ldy #OPENING_COUNT - 1
     sty data__opening_num
 draw_opening_by_state:
-    lda #$0D                            // green (5) with bit 3 set: multicolor cells, for states 1, 2 and $FE
+    lda #PICTURE_COLOR_MULTICOLOR       // green (5) with bit 3 set: multicolor cells, for states 1, 2 and $FE
     sta data__opening_picture_color
     lda data__opening_state_list,y
     beq draw_opening_state_empty
     bmi check_opening_state_fe
-    cmp #$01
+    cmp #OPENING_BONUS
     beq draw_opening_state_one
-    cmp #$02
+    cmp #OPENING_CROCODILE_COMING
     beq draw_opening_state_two
 check_opening_state_fe:
-    cmp #$FE
+    cmp #OPENING_CROCODILE_IN
     beq draw_opening_state_fe
-    lda #$37                            // first of 6 characters: an opening that a frog has filled
+    lda #CHAR_OPENING_FILLED            // first of 6 characters: an opening that a frog has filled
     sta param__opening_char
-    lda #$05                            // the same green with bit 3 clear: hires cells
+    lda #PICTURE_COLOR_HIRES            // the same green with bit 3 clear: hires cells
     sta data__opening_picture_color
     jsr draw_opening_picture
     jmp next_opening_to_left
@@ -125,17 +126,17 @@ draw_opening_state_empty:
     jsr draw_empty_opening
     jmp next_opening_to_left
 draw_opening_state_one:
-    lda #$3D                            // first of 6 characters: the bonus picture
+    lda #CHAR_OPENING_BONUS             // first of 6 characters: the bonus picture
     sta param__opening_char
     jsr draw_opening_picture
     jmp next_opening_to_left
 draw_opening_state_two:
-    lda #$43                            // first of 6 characters: the crocodile coming in
+    lda #CHAR_CROCODILE_COMING          // first of 6 characters: the crocodile coming in
     sta param__opening_char
     jsr draw_opening_picture
     jmp next_opening_to_left
 draw_opening_state_fe:
-    lda #$49                            // first of 6 characters: the crocodile all the way in, which loses the frog
+    lda #CHAR_CROCODILE_IN              // first of 6 characters: the crocodile all the way in, which loses the frog
     sta param__opening_char
     jsr draw_opening_picture
 next_opening_to_left:
@@ -144,18 +145,18 @@ next_opening_to_left:
     bpl draw_opening_by_state
     // Clear the road, screen rows 15 to 22. Both runs count Y down to 1, so each base address is one below the first
     // character it clears.
-    lda #$11                            // the plain road character
+    lda #CHAR_ROAD                      // the plain road character
     ldy #$FF
 clear_road_first_run:
-    sta $4657,y                         // Y from $FF down to $01, 255 passes; fills 255 bytes with $11
+    sta data__game_screen+14*40+39,y    // Y from $FF down to $01, 255 passes; fills 255 bytes with CHAR_ROAD
     dey
     bne clear_road_first_run
-    ldy #$41
+    ldy #ROAD_ROWS * SCREEN_COLUMNS - 255
 clear_road_second_run:
-    sta $4756,y                         // Y from $41 down to $01, 65 passes; fills 65 bytes with $11
+    sta data__game_screen+21*40+14,y    // Y from $41 down to $01, 65 passes; fills 65 bytes with CHAR_ROAD
     dey
     bne clear_road_second_run
-    lda #$01
+    lda #ROUND_RUNNING
     sta state__round
     rts
 
@@ -183,18 +184,18 @@ draw_empty_opening:
     iny
     iny
     iny
-    lda #$03
+    lda #OPENING_COLUMNS
     sta cnt__opening_columns_left
-    lda #$34                            // first of the three characters of the opening's top row
+    lda #CHAR_OPENING_EMPTY             // first of the three characters of the opening's top row
     sta param__opening_char
 draw_opening_column:
-    lda #$0D                            // green (5) with bit 3 set: multicolor cells
+    lda #PICTURE_COLOR_MULTICOLOR       // green (5) with bit 3 set: multicolor cells
     sta COLRAM+40,y                     // upper row of the opening
     sta COLRAM+80,y                     // lower row
     lda param__opening_char
-    sta $4428,y
-    lda #$5D                            // the blank character, in all three cells of the bottom row
-    sta $4450,y
+    sta data__game_screen+1*40,y
+    lda #CHAR_TOP_BLANK                 // the blank character, in all three cells of the bottom row
+    sta data__game_screen+2*40,y
     inc param__opening_char
     iny
     dec cnt__opening_columns_left
@@ -216,7 +217,7 @@ draw_opening_column:
 // - The 6 codes run down each column in turn: top left, bottom left, top middle, and so on.
 //----------------------------------------------------------------------------------------------------------------------
 draw_opening_picture:
-    lda #$03
+    lda #OPENING_COLUMNS
     sta cnt__opening_columns_left       // 3 columns to draw
     lda data__opening_num
     asl
@@ -232,10 +233,10 @@ draw_opening_picture_column:
     sta COLRAM+40,y
     sta COLRAM+80,y
     lda param__opening_char
-    sta $4428,y
+    sta data__game_screen+1*40,y
     inc param__opening_char
     lda param__opening_char
-    sta $4450,y
+    sta data__game_screen+2*40,y
     inc param__opening_char
     iny
     dec cnt__opening_columns_left
@@ -271,17 +272,17 @@ draw_opening_picture_column:
 draw_status_lines:
     lda data__curr_player_num
     clc
-    adc #$5F                            // character of the digit 1, so player 0 is shown as 1
+    adc #CHAR_TOP_DIGIT_ZERO + 1        // character of the digit 1, so player 0 is shown as 1
     sta data__status_line_player_char
     jsr add_points_to_score
     ldx #$00
-    ldy #$0C                            // last of four digits; the 0 after it is part of the fixed text
+    ldy #STATUS_COLUMN_SCORE_END        // last of four digits; the 0 after it is part of the fixed text
 draw_score_digit_pair:
     lda data__score_list,x              // two digits a byte, drawn from the right: the low byte, then the high byte
     and #$0F
     clc
-    adc #$5E
-    sta $4400,y
+    adc #CHAR_TOP_DIGIT_ZERO
+    sta data__game_screen,y
     dey
     lda data__score_list,x
     lsr
@@ -289,35 +290,35 @@ draw_score_digit_pair:
     lsr
     lsr
     clc
-    adc #$5E
-    sta $4400,y
+    adc #CHAR_TOP_DIGIT_ZERO
+    sta data__game_screen,y
     dey
     inx
-    cpy #$08
+    cpy #STATUS_COLUMN_SCORE_END - 4
     bne draw_score_digit_pair
     lda cnt__frogs_left
     clc
-    adc #$5D                            // one below the digit 0: the frog in play is not counted
-    cmp #$5D
+    adc #CHAR_TOP_DIGIT_ZERO - 1        // one below the digit 0: the frog in play is not counted
+    cmp #CHAR_TOP_DIGIT_ZERO - 1
     bne draw_frogs_digit
-    lda #$5E
+    lda #CHAR_TOP_DIGIT_ZERO
 draw_frogs_digit:
     sta data__status_line_frogs_char
     // TIME bar, columns 32 to 39: each unit of time left fills one more quarter of a character, from the left, and the
     // columns after the bar are blanked.
     lda cnt__time_left
     sta cnt__time_to_draw
-    ldx #$20                            // column 32, the left end of the TIME bar
+    ldx #STATUS_COLUMN_TIME_BAR         // column 32, the left end of the TIME bar
 start_time_bar_column:
-    ldy #$52                            // bar character with one quarter filled; the three below it fill more
+    ldy #CHAR_TIME_BAR_QUARTER          // bar character with one quarter filled; the three below it fill more
 fill_time_bar_quarter:
     lda cnt__time_to_draw
     beq blank_rest_of_time_bar
     tya
-    sta $4400,x
+    sta data__game_screen,x
     dec cnt__time_to_draw
     dey
-    cpy #$4E
+    cpy #CHAR_TIME_BAR_FULL - 1
     bne fill_time_bar_quarter
     lda cnt__time_to_draw
     beq blank_rest_of_time_bar
@@ -325,23 +326,23 @@ fill_time_bar_quarter:
     jmp start_time_bar_column
 blank_rest_of_time_bar:
     inx
-    cpx #$28
+    cpx #SCREEN_COLUMNS
     beq draw_round_number
-    lda #$5D                            // blank character of the top row
-    sta $4400,x
+    lda #CHAR_TOP_BLANK                 // blank character of the top row
+    sta data__game_screen,x
     jmp blank_rest_of_time_bar
 draw_round_number:
     ldx #$00
 copy_round_text:
     lda txt__r_equals,x                 // X from $00 up to $01, 2 passes
-    sta $47E2,x                         // copies 2 bytes from txt__r_equals
+    sta data__game_screen+24*40+34,x    // copies 2 bytes from txt__r_equals to data__game_screen+24*40+34
     inx
-    cpx #$02
+    cpx #TEXT_LENGTH_ROUND
     bne copy_round_text
     clc
     lda cnt__round
     and #$0F
-    adc #$3F                            // digit 0 in the character set of the bottom row
+    adc #CHAR_BOTTOM_DIGIT_ZERO         // digit 0 in the character set of the bottom row
     sta data__screen_round_ones_digit
     lda cnt__round
     lsr
@@ -349,7 +350,7 @@ copy_round_text:
     lsr
     lsr
     clc
-    adc #$3F
+    adc #CHAR_BOTTOM_DIGIT_ZERO
     sta data__screen_round_tens_digit
     // Middle of the bottom row: the word TIMER and the time bonus during the delay after a frog has reached an opening,
     // otherwise eight plain characters.
@@ -358,14 +359,14 @@ copy_round_text:
     ldx #$00
 copy_timer_text:
     lda txt__timer,x                    // X from $00 up to $04, 5 passes
-    sta $47D0,x                         // copies 5 bytes from txt__timer
+    sta data__game_screen+24*40+16,x    // copies 5 bytes from txt__timer to data__game_screen+24*40+16
     inx
-    cpx #$05
+    cpx #TEXT_LENGTH_TIMER
     bne copy_timer_text
     lda data__time_bonus
     and #$0F
     clc
-    adc #$3F
+    adc #CHAR_BOTTOM_DIGIT_ZERO
     sta data__screen_time_bonus_ones_digit
     lda data__time_bonus
     lsr
@@ -373,16 +374,16 @@ copy_timer_text:
     lsr
     lsr
     clc
-    adc #$3F
+    adc #CHAR_BOTTOM_DIGIT_ZERO
     sta data__screen_time_bonus_tens_digit
     jmp draw_speed_word
 hide_timer:
     ldx #$00
 copy_timer_blanks:
     lda data__timer_cover_char_list,x   // X from $00 up to $07, 8 passes
-    sta $47D0,x                         // copies 8 bytes from data__timer_cover_char_list
+    sta data__game_screen+24*40+16,x    // copies 8 bytes from data__timer_cover_char_list to data__game_screen+24*40+16
     inx
-    cpx #$08
+    cpx #TEXT_LENGTH_TIMER_COVER
     bne copy_timer_blanks
 draw_speed_word:
     lda data__game_speed_setting
@@ -390,18 +391,18 @@ draw_speed_word:
     ldx #$00
 copy_slow_text:
     lda txt__slow,x                     // X from $00 up to $03, 4 passes
-    sta $47C1,x                         // copies 4 bytes from txt__slow
+    sta data__game_screen+24*40+1,x     // copies 4 bytes from txt__slow to data__game_screen+24*40+1
     inx
-    cpx #$04
+    cpx #TEXT_LENGTH_SPEED
     bne copy_slow_text
     rts
 draw_fast_word:
     ldx #$00
 copy_fast_text:
     lda txt__fast,x                     // X from $00 up to $03, 4 passes
-    sta $47C1,x                         // copies 4 bytes from txt__fast
+    sta data__game_screen+24*40+1,x     // copies 4 bytes from txt__fast to data__game_screen+24*40+1
     inx
-    cpx #$04
+    cpx #TEXT_LENGTH_SPEED
     bne copy_fast_text
     rts
 
@@ -434,7 +435,7 @@ add_score_byte:
     sta data__score_list,x
     php
     inx
-    cpx #$02
+    cpx #SCORE_BYTES
     bne add_score_byte
     plp
     cld
@@ -450,9 +451,9 @@ add_score_byte:
     sta data__prev_score_top_digit
     ldx cnt__frogs_left
     inx
-    cpx #$0A
+    cpx #FROGS_AT_MOST + 1
     bne store_frog_count
-    ldx #$09                            // status line has room for one digit
+    ldx #FROGS_AT_MOST                  // status line has room for one digit
 store_frog_count:
     stx cnt__frogs_left
 !return:
@@ -481,13 +482,13 @@ store_frog_count:
 choose_next_opening:
     ldx data__last_tried_opening_num
     inx
-    cpx #$05
+    cpx #OPENING_COUNT
     bne check_opening_empty
     ldx #$00
 check_opening_empty:
     lda data__opening_state_list,x      // 0 = empty opening
     bne refuse_opening
-    lda #$05                            // highest chance number that still lets it happen
+    lda #CHANCE_OPENING_PICTURE         // highest chance number that still lets it happen
     jsr game_flow.take_chance
     bne refuse_opening
     stx data__opening_num
@@ -495,5 +496,5 @@ check_opening_empty:
     rts
 refuse_opening:
     stx data__last_tried_opening_num
-    ldx #$FF
+    ldx #NO_OPENING
     rts

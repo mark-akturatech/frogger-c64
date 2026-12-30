@@ -30,122 +30,48 @@ data__first_char_set_rest:
 // logs.
 //----------------------------------------------------------------------------------------------------------------------
 data__lane_layout_list:
-    .byte $01,$07,$02,$11,$20,$00,$00,$00
-    .byte $02,$02,$0B,$1A,$A9,$00,$00,$00
-    .byte $01,$0D,$01,$1A,$00,$00,$00,$00
-    .byte $01,$05,$02,$14,$26,$00,$00,$00
-    .byte $02,$03,$10,$A0,$30,$00,$00,$00
-    .byte $03,$09,$19,$00,$00,$00,$00,$00
-    .byte $03,$05,$0B,$1F,$00,$00,$00,$00
-    .byte $03,$05,$0E,$18,$22,$2C,$00,$00
-    .byte $03,$05,$0F,$19,$23,$2D,$00,$00
-    .byte $01,$07,$82,$11,$20,$00,$00,$00
-    .byte $02,$02,$0B,$15,$9F,$00,$00,$00
-    .byte $01,$0D,$1A,$00,$00,$00,$00,$00
-    .byte $01,$05,$02,$14,$26,$00,$00,$00
-    .byte $02,$03,$10,$A0,$00,$00,$00,$00
-    .byte $03,$09,$0F,$1E,$00,$00,$00,$00
-    .byte $03,$05,$0B,$1F,$00,$00,$00,$00
-    .byte $03,$05,$0E,$18,$22,$2C,$00,$00
-    .byte $03,$05,$0F,$19,$23,$2D,$00,$00
-    .byte $01,$07,$82,$11,$00,$00,$00,$00
-    .byte $02,$02,$0B,$15,$9F,$00,$00,$00
-    .byte $01,$0D,$1A,$00,$00,$00,$00,$00
-    .byte $01,$05,$02,$14,$26,$00,$00,$00
-    .byte $02,$03,$10,$A0,$00,$00,$00,$00
-    .byte $03,$09,$0F,$1E,$00,$00,$00,$00
-    .byte $03,$05,$0B,$1F,$00,$00,$00,$00
-    .byte $03,$05,$04,$0E,$18,$22,$2C,$00
-    .byte $03,$05,$0F,$19,$23,$2D,$00,$00
-    .byte $01,$07,$82,$11,$00,$00,$00,$00
-    .byte $02,$02,$0B,$9F,$00,$00,$00,$00
-    .byte $01,$0D,$1A,$00,$00,$00,$00,$00
-    .byte $01,$05,$02,$14,$00,$00,$00,$00
-    .byte $02,$03,$10,$A0,$00,$00,$00,$00
-    .byte $03,$09,$01,$10,$1F,$00,$00,$00
-    .byte $03,$05,$0B,$15,$1F,$00,$00,$00
-    .byte $03,$05,$0E,$18,$22,$2C,$00,$00
-    .byte $03,$05,$0F,$19,$23,$2D,$00,$00
-    .byte $01,$07,$82,$00,$00,$00,$00,$00
-    .byte $02,$02,$0B,$1A,$A9,$00,$00,$00
-    .byte $01,$0D,$1A,$00,$00,$00,$00,$00
-    .byte $01,$05,$02,$14,$00,$00,$00,$00
-    .byte $02,$03,$10,$A0,$00,$00,$00,$00
-    .byte $03,$09,$0F,$1E,$00,$00,$00,$00
-    .byte $03,$05,$0B,$15,$1F,$00,$00,$00
-    .byte $03,$05,$04,$0E,$18,$22,$2C,$00
-    .byte $03,$05,$05,$0F,$19,$23,$2D,$00
-
-//----------------------------------------------------------------------------------------------------------------------
-// Multicolor characters of the turtles, 8 bytes each: the upper of their two screen rows, three characters to a
-// picture. Set-up copies each picture into the first character set with an upside-down copy as the lower row;
-// data__graphics_block_list holds the address of each.
-// - Characters 0 to 2 and 3 to 5: a swimming turtle, two pictures
-// - Characters 6 and 7: the first two of the three of a turtle half under water
-// The third one and the turtle that is fully under water follow in data__turtle_char_rest_list.
-//----------------------------------------------------------------------------------------------------------------------
-data__turtle_char_list:
-    .byte $55,$95,$A5,$65,$E5,$F5,$FD,$FD
-    .byte $55,$56,$55,$BF,$FF,$FF,$FF,$FF
-    .byte $55,$59,$69,$56,$56,$57,$A7,$AA
-    .byte $55,$56,$5A,$65,$E5,$F5,$FD,$FD
-    .byte $55,$69,$65,$BF,$FF,$FF,$FF,$FF
-    .byte $55,$55,$55,$55,$55,$57,$A7,$AA
-    .byte $55,$55,$55,$55,$55,$D5,$F5,$F5
-    .byte $55,$55,$55,$7D,$7D,$FF,$FF,$FF
-
-//----------------------------------------------------------------------------------------------------------------------
-// Multicolor characters of 8 bytes each, top row first, which continue data__turtle_char_list. Set-up copies them into
-// the first character set with an upside-down copy as the lower screen row; data__graphics_block_list holds the address
-// of each picture.
-// - Character 0: the last of the three of a turtle half under water
-// - Characters 1 to 3: a turtle fully under water
-//----------------------------------------------------------------------------------------------------------------------
-data__turtle_char_rest_list:
-    .byte $55,$55,$55,$55,$55,$55,$55,$55,$55,$55,$55,$55,$55,$55,$51,$55
-    .byte $55,$41,$55,$55,$41,$55,$55,$55,$55,$55,$55,$55,$55,$55,$45,$55
-
-//----------------------------------------------------------------------------------------------------------------------
-// Multicolor characters of a log, 8 bytes each: the upper of its two screen rows. Set-up copies them as one group into
-// the first character set with an upside-down copy as the lower row.
-// - 0: the left end
-// - 1 to 3: middle pieces; draw_log repeats the second one to make a log longer
-// - 4: the right end
-//----------------------------------------------------------------------------------------------------------------------
-data__log_char_list:
-    .byte $55,$56,$5A,$5A,$6A,$6A,$6F,$6A
-    .byte $55,$A6,$EA,$EA,$BA,$AA,$AF,$AA
-    .byte $55,$A6,$EA,$EA,$BA,$AA,$AF,$AA
-    .byte $55,$9A,$AA,$AA,$FB,$AB,$AF,$AB
-    .byte $55,$B5,$FD,$FD,$EF,$AB,$AB,$BB
-
-//----------------------------------------------------------------------------------------------------------------------
-// Characters of the four road vehicles, 8 bytes each: the upper of their two screen rows. Set-up copies each vehicle
-// into the second character set with an upside-down copy as the lower row; data__graphics_block_list holds the address
-// of each vehicle.
-// - Characters 0 to 7: a lorry with its cab at the right, for lane 5
-// - Characters 8 to 11: a racing car, for lane 6
-// - Characters 12 to 15: a bulldozer with its blade at the right, for lane 7
-// - Characters 16 to 19: a car, for lane 8
-//----------------------------------------------------------------------------------------------------------------------
-data__road_vehicle_shape_list:
-    .byte $00,$00,$0A,$0A,$FF,$FF,$FF,$FF
-    .byte $00,$00,$A0,$A0,$FF,$FF,$FF,$FF
-    .byte $00,$00,$00,$00,$FF,$FF,$FF,$FF
-    .byte $00,$00,$00,$00,$FF,$FF,$FF,$FF
-    .byte $00,$00,$02,$02,$FF,$FF,$FF,$FF
-    .byte $00,$00,$A8,$A8,$FF,$FF,$FF,$FF
-    .byte $00,$00,$02,$0F,$CF,$CF,$DF,$DF
-    .byte $00,$00,$80,$F0,$F4,$F4,$F4,$F4
-    .byte $00,$AA,$AA,$AA,$28,$FC,$5F,$EF
-    .byte $00,$00,$00,$00,$00,$FF,$FD,$FE
-    .byte $00,$00,$AA,$AA,$A8,$FF,$F7,$DF
-    .byte $00,$00,$02,$02,$00,$0F,$3F,$FF
-    .byte $00,$0B,$0B,$03,$03,$0F,$3F,$3F
-    .byte $00,$BB,$BB,$CF,$CF,$FF,$F7,$F5
-    .byte $00,$80,$80,$00,$01,$FD,$FC,$7C
-    .byte $00,$3C,$30,$7C,$70,$3C,$30,$3C
-    .byte $00,$00,$80,$80,$F0,$F0,$74,$70
-    .byte $00,$00,$0A,$0A,$7F,$FF,$F5,$F5
-    .byte $00,$00,$80,$80,$FD,$FF,$DF,$DF
-    .byte $00,$00,$02,$02,$07,$1F,$1F,$1F
+    .byte OBJECT_LOG, 7, 2, 17, 32, 0, 0, 0
+    .byte OBJECT_TURTLES, 2, 11, 26, diving_at(41), 0, 0, 0
+    .byte OBJECT_LOG, 13, 1, 26, 0, 0, 0, 0
+    .byte OBJECT_LOG, 5, 2, 20, 38, 0, 0, 0
+    .byte OBJECT_TURTLES, 3, 16, diving_at(32), 48, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_LORRY, 25, 0, 0, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 11, 31, 0, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 14, 24, 34, 44, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 15, 25, 35, 45, 0, 0
+    .byte OBJECT_LOG, 7, crocodile_at(2), 17, 32, 0, 0, 0
+    .byte OBJECT_TURTLES, 2, 11, 21, diving_at(31), 0, 0, 0
+    .byte OBJECT_LOG, 13, 26, 0, 0, 0, 0, 0
+    .byte OBJECT_LOG, 5, 2, 20, 38, 0, 0, 0
+    .byte OBJECT_TURTLES, 3, 16, diving_at(32), 0, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_LORRY, 15, 30, 0, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 11, 31, 0, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 14, 24, 34, 44, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 15, 25, 35, 45, 0, 0
+    .byte OBJECT_LOG, 7, crocodile_at(2), 17, 0, 0, 0, 0
+    .byte OBJECT_TURTLES, 2, 11, 21, diving_at(31), 0, 0, 0
+    .byte OBJECT_LOG, 13, 26, 0, 0, 0, 0, 0
+    .byte OBJECT_LOG, 5, 2, 20, 38, 0, 0, 0
+    .byte OBJECT_TURTLES, 3, 16, diving_at(32), 0, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_LORRY, 15, 30, 0, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 11, 31, 0, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 4, 14, 24, 34, 44, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 15, 25, 35, 45, 0, 0
+    .byte OBJECT_LOG, 7, crocodile_at(2), 17, 0, 0, 0, 0
+    .byte OBJECT_TURTLES, 2, 11, diving_at(31), 0, 0, 0, 0
+    .byte OBJECT_LOG, 13, 26, 0, 0, 0, 0, 0
+    .byte OBJECT_LOG, 5, 2, 20, 0, 0, 0, 0
+    .byte OBJECT_TURTLES, 3, 16, diving_at(32), 0, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_LORRY, 1, 16, 31, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 11, 21, 31, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 14, 24, 34, 44, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 15, 25, 35, 45, 0, 0
+    .byte OBJECT_LOG, 7, crocodile_at(2), 0, 0, 0, 0, 0
+    .byte OBJECT_TURTLES, 2, 11, 26, diving_at(41), 0, 0, 0
+    .byte OBJECT_LOG, 13, 26, 0, 0, 0, 0, 0
+    .byte OBJECT_LOG, 5, 2, 20, 0, 0, 0, 0
+    .byte OBJECT_TURTLES, 3, 16, diving_at(32), 0, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_LORRY, 15, 30, 0, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 11, 21, 31, 0, 0, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 4, 14, 24, 34, 44, 0
+    .byte OBJECT_VEHICLE, VEHICLE_COLUMNS_OTHERS, 5, 15, 25, 35, 45, 0

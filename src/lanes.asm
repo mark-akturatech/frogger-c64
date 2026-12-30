@@ -17,8 +17,15 @@
 // Read by clear_lane_column, which copies the entry to the pointer to the lane's upper row.
 //----------------------------------------------------------------------------------------------------------------------
 data__lane_screen_addr_list:
-    .byte $78,$44,$C8,$44,$18,$45,$68,$45,$B8,$45,$58,$46,$A8,$46,$F8,$46
-    .byte $48,$47
+    .word data__game_screen+3*40
+    .word data__game_screen+5*40
+    .word data__game_screen+7*40
+    .word data__game_screen+9*40
+    .word data__game_screen+11*40
+    .word data__game_screen+15*40
+    .word data__game_screen+17*40
+    .word data__game_screen+19*40
+    .word data__game_screen+21*40
 
 .segment Lanes2
 
@@ -28,8 +35,9 @@ data__lane_screen_addr_list:
 // there. The index is the round's layout number times two.
 //----------------------------------------------------------------------------------------------------------------------
 data__lane_layout_addr_list:
-    .word common.data__lane_layout_list
-    .word common.data__lane_layout_list+72, common.data__lane_layout_list+144, common.data__lane_layout_list+216, common.data__lane_layout_list+288
+    .for (var i = 0; i < LAYOUT_SET_COUNT; i++) {
+        .word common.data__lane_layout_list + i*LANE_COUNT*LANE_LAYOUT_SIZE
+    }
 
 .segment Lanes3
 
@@ -42,7 +50,10 @@ data__lane_layout_addr_list:
 // Read by draw_turtle_group for a group that is not in a dive.
 //----------------------------------------------------------------------------------------------------------------------
 data__swimming_turtle_first_char_list:
-    .byte $00,$79,$69,$71
+    .byte CHAR_TURTLE
+    .byte CHAR_TURTLE_SHIFTED + 2*LANE_ROWS*TURTLE_COLUMNS
+    .byte CHAR_TURTLE_SHIFTED
+    .byte CHAR_TURTLE_SHIFTED + LANE_ROWS*TURTLE_COLUMNS
 
 //----------------------------------------------------------------------------------------------------------------------
 // First character code of a log, one byte for each of the four shifts of a lane within a character column;
@@ -54,7 +65,10 @@ data__swimming_turtle_first_char_list:
 // Read by draw_log.
 //----------------------------------------------------------------------------------------------------------------------
 data__log_first_char_list:
-    .byte $18,$E5,$CB,$B1
+    .byte CHAR_LOG
+    .byte shifted_floating_char(CHAR_LOG, 1)
+    .byte shifted_floating_char(CHAR_LOG, 2)
+    .byte shifted_floating_char(CHAR_LOG, 3)
 
 //----------------------------------------------------------------------------------------------------------------------
 // First character code of a turtle that is half under water, one byte for each of the four shifts of a lane within a
@@ -64,7 +78,10 @@ data__log_first_char_list:
 // Read by draw_turtle_group for dive stages 7, 8, 10 and 11.
 //----------------------------------------------------------------------------------------------------------------------
 data__half_dived_turtle_first_char_list:
-    .byte $08,$A1,$91,$81
+    .byte CHAR_TURTLE_HALF_DIVED
+    .byte shifted_diving_char(CHAR_TURTLE_HALF_DIVED, 1)
+    .byte shifted_diving_char(CHAR_TURTLE_HALF_DIVED, 2)
+    .byte shifted_diving_char(CHAR_TURTLE_HALF_DIVED, 3)
 
 //----------------------------------------------------------------------------------------------------------------------
 // First character code of a fully dived turtle, one byte for each of the four shifts of a lane within a character
@@ -72,7 +89,10 @@ data__half_dived_turtle_first_char_list:
 // Read by draw_turtle_group for dive stage 9, the deepest one.
 //----------------------------------------------------------------------------------------------------------------------
 data__dived_turtle_first_char_list:
-    .byte $10,$A9,$99,$89
+    .byte CHAR_TURTLE_DIVED
+    .byte shifted_diving_char(CHAR_TURTLE_DIVED, 1)
+    .byte shifted_diving_char(CHAR_TURTLE_DIVED, 2)
+    .byte shifted_diving_char(CHAR_TURTLE_DIVED, 3)
 
 //----------------------------------------------------------------------------------------------------------------------
 // First character code of the crocodile, one byte for each of the four shifts of a lane within a character column;
@@ -82,7 +102,10 @@ data__dived_turtle_first_char_list:
 // Read by draw_crocodile.
 //----------------------------------------------------------------------------------------------------------------------
 data__crocodile_first_char_list:
-    .byte $24,$F1,$D7,$BD
+    .byte CHAR_CROCODILE
+    .byte shifted_floating_char(CHAR_CROCODILE, 1)
+    .byte shifted_floating_char(CHAR_CROCODILE, 2)
+    .byte shifted_floating_char(CHAR_CROCODILE, 3)
 
 //----------------------------------------------------------------------------------------------------------------------
 // First character codes of the road vehicles, four rows of four bytes. The row is the kind of vehicle, one for each
@@ -94,7 +117,22 @@ data__crocodile_first_char_list:
 // Read by draw_road_vehicle.
 //----------------------------------------------------------------------------------------------------------------------
 data__road_vehicle_first_char_list:
-    .byte $00,$81,$65,$49,$1C,$C5,$B1,$9D,$12,$93,$77,$5B,$26,$CF,$BB,$A7
+    .byte CHAR_LORRY
+    .byte shifted_right_char(CHAR_LORRY, 1)
+    .byte shifted_right_char(CHAR_LORRY, 2)
+    .byte shifted_right_char(CHAR_LORRY, 3)
+    .byte CHAR_RACING_CAR
+    .byte shifted_left_char(CHAR_RACING_CAR, 1)
+    .byte shifted_left_char(CHAR_RACING_CAR, 2)
+    .byte shifted_left_char(CHAR_RACING_CAR, 3)
+    .byte CHAR_BULLDOZER
+    .byte shifted_right_char(CHAR_BULLDOZER, 1)
+    .byte shifted_right_char(CHAR_BULLDOZER, 2)
+    .byte shifted_right_char(CHAR_BULLDOZER, 3)
+    .byte CHAR_CAR
+    .byte shifted_left_char(CHAR_CAR, 1)
+    .byte shifted_left_char(CHAR_CAR, 2)
+    .byte shifted_left_char(CHAR_CAR, 3)
 
 //----------------------------------------------------------------------------------------------------------------------
 // Speeds of the lanes, six rows of nine bytes with one byte for each lane. Rows 0 to 2 are the three speed levels of
@@ -104,10 +142,18 @@ data__road_vehicle_first_char_list:
 // Read by get_lane_speed, which puts the two halves in cnt__lane_move_delay_list and data__lane_step_size_list.
 //----------------------------------------------------------------------------------------------------------------------
 data__lane_speed_list:
-    .byte $11,$21,$21,$12,$11,$21,$21,$11,$11,$21,$11,$12,$21,$11,$21,$41
-    .byte $11,$21,$21,$11,$11,$12,$11,$41,$41,$11,$11,$12,$11,$11,$12,$12
-    .byte $21,$11,$11,$11,$11,$12,$12,$11,$11,$11,$21,$11,$11,$11,$12,$11
-    .byte $12,$12,$21,$21,$11,$12
+    .byte lane_speed(1, 1), lane_speed(2, 1), lane_speed(2, 1), lane_speed(1, 2), lane_speed(1, 1)
+    .byte lane_speed(2, 1), lane_speed(2, 1), lane_speed(1, 1), lane_speed(1, 1)
+    .byte lane_speed(2, 1), lane_speed(1, 1), lane_speed(1, 2), lane_speed(2, 1), lane_speed(1, 1)
+    .byte lane_speed(2, 1), lane_speed(4, 1), lane_speed(1, 1), lane_speed(2, 1)
+    .byte lane_speed(2, 1), lane_speed(1, 1), lane_speed(1, 1), lane_speed(1, 2), lane_speed(1, 1)
+    .byte lane_speed(4, 1), lane_speed(4, 1), lane_speed(1, 1), lane_speed(1, 1)
+    .byte lane_speed(1, 2), lane_speed(1, 1), lane_speed(1, 1), lane_speed(1, 2), lane_speed(1, 2)
+    .byte lane_speed(2, 1), lane_speed(1, 1), lane_speed(1, 1), lane_speed(1, 1)
+    .byte lane_speed(1, 1), lane_speed(1, 2), lane_speed(1, 2), lane_speed(1, 1), lane_speed(1, 1)
+    .byte lane_speed(1, 1), lane_speed(2, 1), lane_speed(1, 1), lane_speed(1, 1)
+    .byte lane_speed(1, 1), lane_speed(1, 2), lane_speed(1, 1), lane_speed(1, 2), lane_speed(1, 2)
+    .byte lane_speed(2, 1), lane_speed(2, 1), lane_speed(1, 1), lane_speed(1, 2)
 
 //----------------------------------------------------------------------------------------------------------------------
 // Direction of each lane: 1 moves right, 0 moves left. One byte per lane, indexed by lane number: 0 to 4 are the river
@@ -115,7 +161,8 @@ data__lane_speed_list:
 // Read when a lane is moved, cleared and drawn, and when a sprite is moved sideways along with its lane.
 //----------------------------------------------------------------------------------------------------------------------
 flag__is_lane_moving_right_list:
-    .byte $01,$00,$01,$01,$00,$01,$00,$01,$00
+    .byte LANE_RUNS_RIGHT, LANE_RUNS_LEFT, LANE_RUNS_RIGHT, LANE_RUNS_RIGHT, LANE_RUNS_LEFT
+    .byte LANE_RUNS_RIGHT, LANE_RUNS_LEFT, LANE_RUNS_RIGHT, LANE_RUNS_LEFT
 
 .segment Lanes4
 
@@ -151,13 +198,13 @@ draw_object_by_kind:
     lda data__lane_object_kind
     stx temp__saved_x_register
     sty temp__lane_layout_pos
-    cmp #$01
+    cmp #OBJECT_LOG
     bne check_turtle_kind
     lda param__lane_object_col
-    and #$80                            // bit 7 marks a crocodile in place of a log
+    and #POSITION_SPECIAL_MARK          // bit 7 marks a crocodile in place of a log
     beq draw_log_object
     lda param__lane_object_col
-    and #$7F
+    and #POSITION_COLUMN_MASK
     sta param__lane_object_col
     jsr draw_crocodile
     jmp restore_layout_offset
@@ -165,14 +212,14 @@ draw_log_object:
     jsr draw_log
     jmp restore_layout_offset
 check_turtle_kind:
-    cmp #$02
+    cmp #OBJECT_TURTLES
     bne draw_vehicle_object
     jsr draw_turtle_group
     jmp restore_layout_offset
 draw_vehicle_object:
     sec
     lda idx__curr_lane
-    sbc #$05                            // the first road lane is lane 5
+    sbc #LANE_FIRST_ROAD                // the first road lane is lane 5
     sta param__road_vehicle_kind
     jsr draw_road_vehicle
 restore_layout_offset:
@@ -205,7 +252,7 @@ clear_lane_column:
     lda data__lane_screen_addr_list,x
     clc
     sta ptr__lane_upper_row_lo
-    adc #$28
+    adc #SCREEN_COLUMNS
     sta ptr__lane_lower_row_lo
     inx
     lda data__lane_screen_addr_list,x
@@ -215,7 +262,7 @@ clear_lane_column:
     // The object's column is the lane's position plus the object's offset. The column to clear is the one before it
     // when the lane moves right and the one after it when the lane moves left.
     lda param__lane_object_col
-    and #$7F
+    and #POSITION_COLUMN_MASK
     clc
     ldx idx__curr_lane
     adc data__lane_col_list,x
@@ -228,17 +275,17 @@ clear_lane_column:
 take_column_to_right:
     adc #$01
 wrap_lane_column:
-    cmp #$32                            // a lane is 50 columns long, 10 of them off the screen
+    cmp #LANE_COLUMNS                   // a lane is 50 columns long, 10 of them off the screen
     bcc check_column_on_screen
-    sbc #$32
+    sbc #LANE_COLUMNS
 check_column_on_screen:
     tay
-    cpy #$28
+    cpy #SCREEN_COLUMNS
     bpl return_object_column
-    lda #$07                            // water, the character the whole river is cleared with
-    cpx #$05
+    lda #CHAR_WATER                     // water, the character the whole river is cleared with
+    cpx #LANE_FIRST_ROAD
     bmi write_cleared_column
-    lda #$11                            // lanes 5 to 8 are road and have their own character
+    lda #CHAR_ROAD                      // lanes 5 to 8 are road and have their own character
 write_cleared_column:
     sta (ptr__lane_upper_row_lo),y
     sta (ptr__lane_lower_row_lo),y
@@ -263,12 +310,12 @@ return_object_column:
 //----------------------------------------------------------------------------------------------------------------------
 draw_log:
     jsr clear_lane_column
-    lda #$01
+    lda #LANE_RUNS_RIGHT
     sta flag__is_lane_moving_right
     ldx idx__lane_object_shift
     lda data__log_first_char_list,x
     sta param__lane_object_char
-    lda #$02
+    lda #LOG_LEFT_COLUMNS
     sta cnt__lane_columns_left
     jsr draw_lane_columns
     // The middle of the log: the same upper and lower character in every column, wrapped round the lane.
@@ -276,12 +323,12 @@ draw_log:
     sta cnt__lane_object_part
 draw_log_middle_column:
     tya
-    cmp #$32
+    cmp #LANE_COLUMNS
     bcc check_log_column_visible
-    sbc #$32                            // one lap of the 50-column lane; the compare left C set
+    sbc #LANE_COLUMNS                   // one lap of the 50-column lane; the compare left C set
     tay
 check_log_column_visible:
-    cpy #$28
+    cpy #SCREEN_COLUMNS
     bpl next_log_middle_column          // columns 40 to 49 are off the screen
     lda param__lane_object_char
     sta (ptr__lane_upper_row_lo),y
@@ -297,7 +344,7 @@ next_log_middle_column:
     // The right end: its characters follow the middle's pair.
     inc param__lane_object_char
     inc param__lane_object_char
-    lda #$03
+    lda #LOG_RIGHT_COLUMNS
     sta cnt__lane_columns_left
     jsr draw_lane_columns
     rts
@@ -323,12 +370,12 @@ next_log_middle_column:
 //----------------------------------------------------------------------------------------------------------------------
 draw_crocodile:
     jsr clear_lane_column
-    lda #$01
+    lda #LANE_RUNS_RIGHT
     sta flag__is_lane_moving_right      // nonzero: columns run from left to right
     ldx idx__lane_object_shift
     lda data__crocodile_first_char_list,x
     sta param__lane_object_char
-    lda #$03
+    lda #CROCODILE_END_COLUMNS
     sta cnt__lane_columns_left
     jsr draw_lane_columns
     // The middle: the same two characters, one above the other, in four columns side by side. The character code is
@@ -337,12 +384,12 @@ draw_crocodile:
     sta cnt__lane_object_part
 draw_crocodile_middle_column:
     tya
-    cmp #$32
+    cmp #LANE_COLUMNS
     bcc check_crocodile_column_on_screen
-    sbc #$32
+    sbc #LANE_COLUMNS
     tay
 check_crocodile_column_on_screen:
-    cpy #$28                            // columns 40 to 49 of the lane are off the screen
+    cpy #SCREEN_COLUMNS                 // columns 40 to 49 of the lane are off the screen
     bpl next_crocodile_middle_column
     lda param__lane_object_char
     sta (ptr__lane_upper_row_lo),y
@@ -353,11 +400,11 @@ next_crocodile_middle_column:
     inc cnt__lane_object_part
     iny
     lda cnt__lane_object_part
-    cmp #$04
+    cmp #CROCODILE_MIDDLE_COLUMNS
     bne draw_crocodile_middle_column
     inc param__lane_object_char
     inc param__lane_object_char
-    lda #$03
+    lda #CROCODILE_END_COLUMNS
     sta cnt__lane_columns_left
     jsr draw_lane_columns
     rts
@@ -387,15 +434,15 @@ draw_lane_columns:
     tya
     bpl wrap_past_lane_end
     clc
-    adc #$32                            // one lap of the lane: 50 columns
+    adc #LANE_COLUMNS                   // one lap of the lane: 50 columns
     jmp draw_visible_column
 wrap_past_lane_end:
-    cmp #$32
+    cmp #LANE_COLUMNS
     bcc draw_visible_column
-    sbc #$32
+    sbc #LANE_COLUMNS
 draw_visible_column:
     tay
-    cpy #$28                            // columns 40 to 49 lie off the screen
+    cpy #SCREEN_COLUMNS                 // columns 40 to 49 lie off the screen
     bpl advance_to_next_column
     lda param__lane_object_char
     sta (ptr__lane_upper_row_lo),y
@@ -474,10 +521,10 @@ draw_turtle_group:
     lda data__turtle_dive_offset_list,x
     clc
     adc cnt__turtle_dive_cycle
-    cmp #$0C                            // a dive cycle has 12 steps
+    cmp #DIVE_CYCLE_STEPS               // a dive cycle has 12 steps
     bmi store_dive_stage
     sec
-    sbc #$0C
+    sbc #DIVE_CYCLE_STEPS
 store_dive_stage:
     sta data__turtle_dive_stage_list,x
     sta data__turtle_dive_stage
@@ -485,14 +532,14 @@ store_dive_stage:
     // lane's dive stage.
     ldx idx__lane_object_shift
     ldy param__lane_object_col
-    cpy #$80                            // bit 7 clear: this group never dives
+    cpy #POSITION_SPECIAL_MARK          // bit 7 clear: this group never dives
     bmi get_swimming_shape
     lda data__turtle_dive_stage
-    cmp #$07
+    cmp #DIVE_STAGE_GOING_DOWN
     bmi get_swimming_shape
-    cmp #$09
+    cmp #DIVE_STAGE_UNDER_WATER
     bmi get_half_dived_shape
-    cmp #$0A
+    cmp #DIVE_STAGE_COMING_UP
     bmi get_dived_shape
 get_half_dived_shape:
     lda data__half_dived_turtle_first_char_list,x
@@ -510,7 +557,7 @@ draw_next_turtle:
     // from one turtle to the next.
     lda temp__turtle_char
     sta param__lane_object_char
-    lda #$04
+    lda #TURTLE_COLUMNS
     sta cnt__lane_columns_left          // columns in one turtle
     jsr draw_lane_columns
     inc cnt__lane_object_part
@@ -557,7 +604,7 @@ start_lane_step:
     // Move the lane on by its step, in quarters of a column. A step that would pass the next whole column is cut short
     // to end on it, so four quarters always make exactly one column and the quarter starts again at 0. The shortened
     // step is kept, so that the sprites on the lane move just as far.
-    lda #$04
+    lda #COLUMN_STEPS
     sec
     sbc data__lane_shift_list,x
     cmp data__lane_step_size_list,x
@@ -568,7 +615,7 @@ store_lane_step:
     clc
     adc data__lane_shift_list,x
     sta data__lane_shift_list,x
-    cmp #$04
+    cmp #COLUMN_STEPS
     bmi draw_moved_lane
     lda #$00
     sta data__lane_shift_list,x
@@ -578,13 +625,13 @@ store_lane_step:
     sec
     sbc #$01
     bpl store_lane_column
-    lda #$31                            // 49: a lane is 50 columns round
+    lda #LANE_COLUMNS - 1               // 49: a lane is 50 columns round
     jmp store_lane_column
 move_lane_column_right:
     lda data__lane_col_list,x
     clc
     adc #$01
-    cmp #$32
+    cmp #LANE_COLUMNS
     bne store_lane_column
     lda #$00
 store_lane_column:
@@ -594,7 +641,7 @@ draw_moved_lane:
     sta idx__lane_object_shift
     jsr draw_lane_objects
     ldx idx__curr_lane
-    cpx #$05                            // lanes 0 to 4 are the river; nothing rides on the road
+    cpx #LANE_FIRST_ROAD                // lanes 0 to 4 are the river; nothing rides on the road
     bpl select_next_lane
     // Carry the sprites that belong to one river lane each: sprite 1, the frog that earns a bonus, on lane 3, sprite 2,
     // the crocodile's head, on lane 0 and sprite 3, the snake, on lane 2.
@@ -602,27 +649,27 @@ draw_moved_lane:
     sta ptr__sprite_x_high_bit_lo
     lda #>MSIGX
     sta ptr__sprite_x_high_bit_hi
-    cpx #$03
+    cpx #LANE_BONUS_FROG
     bne check_sprite_2_lane
     lda #<SP1X
     sta ptr__sprite_x_pos_lo
     lda #>SP1X
     sta ptr__sprite_x_pos_hi
-    lda #$02
+    lda #SPRITE_BIT_BONUS_FROG
     sta data__sprite_x_high_bit_mask
     jsr move_sprite_with_lane           // selects SP1X, MSIGX
 check_sprite_2_lane:
-    cpx #$00
+    cpx #LANE_CROCODILE
     bne check_sprite_3_lane
     lda #<SP2X
     sta ptr__sprite_x_pos_lo
     lda #>SP2X
     sta ptr__sprite_x_pos_hi
-    lda #$04
+    lda #SPRITE_BIT_CROCODILE_HEAD
     sta data__sprite_x_high_bit_mask
     jsr move_sprite_with_lane
 check_sprite_3_lane:
-    cpx #$02
+    cpx #LANE_SNAKE
     bne check_frog_in_lane
     jsr carry_sprite_3_with_lane
 check_frog_in_lane:
@@ -633,7 +680,7 @@ check_frog_in_lane:
     lda flag__is_frog_moving
     beq carry_frog_with_lane
     lda data__frog_move_direction
-    and #$03                            // up or down: such a hop is not carried along
+    and #DIRECTION_UP | DIRECTION_DOWN  // up or down: such a hop is not carried along
     bne select_next_lane
 carry_frog_with_lane:
     lda cnt__frog_move_steps
@@ -644,14 +691,14 @@ carry_frog_with_lane:
     lda flag__is_lane_moving_right_list,x
     beq carry_frog_left
 carry_frog_right:
-    lda #$02                            // never runs out here, so the frog keeps its shape
+    lda #MOVE_STEPS_CARRIED             // never runs out here, so the frog keeps its shape
     sta cnt__frog_move_steps
     jsr frog.move_frog_right
     dec cnt__frog_carry_steps
     bne carry_frog_right
     jmp restore_frog_move_steps
 carry_frog_left:
-    lda #$02                            // as above: no change of shape
+    lda #MOVE_STEPS_CARRIED             // as above: no change of shape
     sta cnt__frog_move_steps
     jsr frog.move_frog_left
     dec cnt__frog_carry_steps
@@ -662,7 +709,7 @@ restore_frog_move_steps:
 select_next_lane:
     dec idx__curr_lane
     bpl return_with_next_lane
-    ldx #$08                            // bottom lane, after the top one
+    ldx #LANE_LAST                      // bottom lane, after the top one
     stx idx__curr_lane
 return_with_next_lane:
     rts
@@ -690,7 +737,7 @@ get_lane_speed:
     lda data__lane_speed_level
     ldy data__game_speed_setting
     beq find_lane_speed_entry
-    adc #$03                            // the rows for Slow come after the three for Fast
+    adc #SPEED_LEVEL_COUNT              // the rows for Slow come after the three for Fast
 find_lane_speed_entry:
     sta temp__lane_speed_row
     stx temp__saved_x_register
@@ -742,9 +789,9 @@ find_lane_speed_entry:
 //----------------------------------------------------------------------------------------------------------------------
 switch_sprite_3_row:
     lda SP3Y
-    cmp #$68
+    cmp #SNAKE_Y_UPPER_ROW
     beq use_lower_sprite_3_row
-    lda #$68
+    lda #SNAKE_Y_UPPER_ROW
     sta SP3Y
     lda data__sprite_3_upper_left_turn_x_pos
     sta data__sprite_3_start_x_pos
@@ -756,31 +803,31 @@ switch_sprite_3_row:
     sta data__sprite_3_turn_x_high_bit
     jmp place_sprite_3_at_start
 use_lower_sprite_3_row:
-    lda #$98
+    lda #SNAKE_Y_LOWER_ROW
     sta SP3Y
     sta SP4Y
-    lda #$82
+    lda #SNAKE_X_LOWER_START
     sta data__sprite_3_start_x_pos      // SP3X = $82: S3X $82 (copied to SP3X)
-    lda #$08                            // bit 8 of x, in sprite 3's place in MSIGX: start at x 386
+    lda #SPRITE_BIT_SNAKE               // bit 8 of x, in sprite 3's place in MSIGX: start at x 386
     sta data__sprite_3_start_x_high_bit
-    lda #$5A
+    lda #SNAKE_X_OUT_OF_SIGHT
     sta data__sprite_3_turn_x_pos
-    lda #$08                            // bit 8 again: the second position is x 346
+    lda #SPRITE_BIT_SNAKE               // bit 8 again: the second position is x 346
     sta data__sprite_3_turn_x_high_bit
 place_sprite_3_at_start:
     // Both rows: place sprite 3 at the start position, give it its first shape and switch it off.
     lda data__sprite_3_start_x_pos
     sta SP3X
     lda MSIGX
-    and #$F7
+    and #$FF - SPRITE_BIT_SNAKE
     ora data__sprite_3_start_x_high_bit
     sta MSIGX
-    lda #$01
+    lda #SNAKE_MOVES_RIGHT
     sta data__sprite_3_move_direction
-    lda #$69                            // first shape for moving right
+    lda #SHAPE_SNAKE_RIGHT              // first shape for moving right
     sta state__sprite_3_shape
     lda SPENA
-    and #$F7
+    and #$FF - SPRITE_BIT_SNAKE
     sta SPENA                           // bits %....0...
     rts
 
@@ -812,7 +859,7 @@ walk_sprite_3:
     jsr move_sprite_3_sideways
     // At the first turning point the sprite turns around; otherwise the second one is tried.
     lda MSIGX
-    and #$08                            // bit 3: ninth x bit of sprite 3
+    and #SPRITE_BIT_SNAKE               // bit 3: ninth x bit of sprite 3
     cmp data__sprite_3_start_x_high_bit
     bne check_second_turning_point
     lda SP3X
@@ -823,16 +870,16 @@ turn_sprite_3_around:
     eor data__sprite_3_move_direction
     sta data__sprite_3_move_direction
     beq show_sprite_3_facing_left
-    lda #$69                            // first shape for moving right
+    lda #SHAPE_SNAKE_RIGHT              // first shape for moving right
     sta state__sprite_3_shape
     rts
 show_sprite_3_facing_left:
-    lda #$73                            // first shape for moving left
+    lda #SHAPE_SNAKE_LEFT               // first shape for moving left
     sta state__sprite_3_shape
     rts
 check_second_turning_point:
     lda MSIGX
-    and #$08
+    and #SPRITE_BIT_SNAKE
     cmp data__sprite_3_turn_x_high_bit
     bne step_sprite_3_shape
     lda SP3X
@@ -842,14 +889,14 @@ step_sprite_3_shape:
     // No turn on this call: when the delay runs out, change to the other shape of the pair for the current direction.
     dec cnt__sprite_3_animation_delay
     bne keep_sprite_3_shape
-    lda #$0C                            // 12 calls between changes of shape
+    lda #SNAKE_SHAPE_DELAY              // 12 calls between changes of shape
     sta cnt__sprite_3_animation_delay
     lda data__sprite_3_move_direction
     beq step_left_shape
-    lda #$69
+    lda #SHAPE_SNAKE_RIGHT
     cmp state__sprite_3_shape
     bne show_first_right_shape
-    lda #$6A
+    lda #SHAPE_SNAKE_RIGHT_NEXT
     sta state__sprite_3_shape
 keep_sprite_3_shape:
     rts
@@ -857,10 +904,10 @@ show_first_right_shape:
     sta state__sprite_3_shape
     rts
 step_left_shape:
-    lda #$73
+    lda #SHAPE_SNAKE_LEFT
     cmp state__sprite_3_shape
     bne show_first_left_shape
-    lda #$74
+    lda #SHAPE_SNAKE_LEFT_NEXT
     sta state__sprite_3_shape
     rts
 show_first_left_shape:
@@ -899,30 +946,30 @@ carry_sprite_3_with_lane:
     lda data__lane_step_size_list,x
     asl                                 // two pixels for each unit of step size, as for every lane sprite
     sta data__sprite_3_move_steps
-    lda #$BD
+    lda #<data__sprite_3_upper_left_turn_x_pos
     sta ptr__sprite_x_pos_lo
-    lda #$00
+    lda #>data__sprite_3_upper_left_turn_x_pos
     sta ptr__sprite_x_pos_hi
-    lda #$BE
+    lda #<data__sprite_3_upper_left_turn_x_high_bit
     sta ptr__sprite_x_high_bit_lo
-    lda #$00
+    lda #>data__sprite_3_upper_left_turn_x_high_bit
     sta ptr__sprite_x_high_bit_hi
-    lda #$08
+    lda #SPRITE_BIT_SNAKE
     sta data__sprite_x_high_bit_mask
     jsr move_sprite_with_lane
-    lda #$BF                            // now the right turning point; both high bytes stay zero page
+    lda #<data__sprite_3_upper_right_turn_x_pos  // now the right turning point; both high bytes stay zero page
     sta ptr__sprite_x_pos_lo
-    lda #$C0
+    lda #<data__sprite_3_upper_right_turn_x_high_bit
     sta ptr__sprite_x_high_bit_lo
     jsr move_sprite_with_lane
     // In the upper row the moved turning points come into use and sprite 3 itself moves by the same amount. Its own
     // walking direction is put aside for the move and given back afterwards.
-    lda #$98                            // y position of the lower row, which no lane carries
+    lda #SNAKE_Y_LOWER_ROW              // y position of the lower row, which no lane carries
     cmp SP3Y
     beq check_sprite_3_is_on
     lda data__sprite_3_move_direction
     sta temp__saved_sprite_3_direction
-    lda #$01                            // right, the way lane 2 runs; only that lane calls this
+    lda #SNAKE_MOVES_RIGHT              // right, the way lane 2 runs; only that lane calls this
     sta data__sprite_3_move_direction
     lda data__sprite_3_upper_left_turn_x_pos
     sta data__sprite_3_start_x_pos
@@ -938,28 +985,28 @@ carry_sprite_3_with_lane:
 check_sprite_3_is_on:
     // Sprite 3 is only switched on, or sent to its other row, while it is past the right edge.
     lda SPENA
-    and #$08
+    and #SPRITE_BIT_SNAKE
     bne try_sprite_3_row_change
     lda flag__is_sprite_3_allowed
     beq leave_sprite_3_as_it_is
     lda MSIGX
-    and #$08
+    and #SPRITE_BIT_SNAKE
     beq leave_sprite_3_as_it_is
     lda SP3X
-    cmp #$5A                            // with bit 8 set this is x position 346, past the right edge
+    cmp #SNAKE_X_OUT_OF_SIGHT           // with bit 8 set this is x position 346, past the right edge
     bcc leave_sprite_3_as_it_is
     lda SPENA
-    ora #$08
+    ora #SPRITE_BIT_SNAKE
     sta SPENA                           // bits %....1...
     rts
 try_sprite_3_row_change:
     lda MSIGX
-    and #$08
+    and #SPRITE_BIT_SNAKE
     beq leave_sprite_3_as_it_is
     lda SP3X
-    cmp #$5A
+    cmp #SNAKE_X_OUT_OF_SIGHT
     bcc leave_sprite_3_as_it_is
-    lda #$10                            // chance numbers up to 16 allow the change of row
+    lda #CHANCE_SNAKE_ROW_CHANGE        // chance numbers up to 16 allow the change of row
     jsr game_flow.take_chance
     bne leave_sprite_3_as_it_is
     jsr switch_sprite_3_row
@@ -991,7 +1038,7 @@ move_sprite_3_sideways:
     sta ptr__sprite_x_high_bit_lo
     lda #>MSIGX
     sta ptr__sprite_x_high_bit_hi
-    lda #$08                            // bit 3: sprite 3's ninth x bit
+    lda #SPRITE_BIT_SNAKE               // bit 3: sprite 3's ninth x bit
     sta data__sprite_x_high_bit_mask
     lda data__sprite_3_move_steps
     sta cnt__sprite_move_steps
@@ -1065,7 +1112,7 @@ move_sprite_one_pixel:
 check_right_end:
     and data__sprite_x_high_bit_mask
     beq step_sprite_right
-    cpy #$8F                            // low byte of 399, the last position before the wrap
+    cpy #SPRITE_X_LAST                  // low byte of 399, the last position before the wrap
     bne step_sprite_right
     lda data__sprite_x_high_bit_mask
     eor #$FF
@@ -1098,7 +1145,7 @@ wrap_to_right_end:
     lda (ptr__sprite_x_high_bit_lo,x)
     ora data__sprite_x_high_bit_mask
     sta (ptr__sprite_x_high_bit_lo,x)
-    ldy #$8F                            // one more than the low byte of 398, the right end
+    ldy #SPRITE_X_LAST                  // one more than the low byte of 398, the right end
 step_sprite_left:
     dey
     jmp store_sprite_x_pos
