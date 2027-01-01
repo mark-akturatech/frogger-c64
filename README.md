@@ -86,7 +86,7 @@ SHA-256 of `main.prg` from the unchanged source: `09ceed53a0a3824048af455f06e9f0
 - [A frog has been lost: a skull and crossbones stands at the edge of the road. The snout of a crocodile shows in the middle opening of the far bank.](resources/screenshots/a-frog-has-been-lost.png)
 - [sprites.png](resources/sprites.png): The sprites as they lie in memory while the program runs, in the colors it gives them; one that did not appear in the runs has the colors of its neighbor.
 - [charset.png](resources/charset.png): The character sets as the program shows them on the screen, every character at the place of its code; a grey place was not seen in use.
-- [frogger.sid](resources/frogger.sid): its 9 tunes and sound effects for a SID player such as `vsid`, with [the length of each](resources/frogger.songlengths)
+- [frogger.sid](resources/frogger.sid): its 9 tunes and sound effects for a SID player such as `vsid`, with [the length of each](resources/frogger.songlengths). Song 1 is Inu no Omawari-san (The Dog Policeman), a Japanese children's song; nobody is credited for the music
 
 ## The original
 
@@ -94,6 +94,7 @@ SHA-256 of `main.prg` from the unchanged source: `09ceed53a0a3824048af455f06e9f0
 | --- | --- | --- |
 | Title | Frogger | [published sources](#published-sources) |
 | Author | Most likely an uncredited programmer working for Parker Brothers | a guess: the program does not show it |
+| Music | Not credited. The tune at the start of a game or round is the Japanese children's song Inu no Omawari-san (The Dog Policeman), as in the arcade game | [HVSC](https://www.hvsc.c64.org/), `/GAMES/A-F/Frogger_Parker_Bros.sid` |
 | Publisher | Parker Brothers | [published sources](#published-sources) |
 | Year | 1983 | [published sources](#published-sources) |
 
